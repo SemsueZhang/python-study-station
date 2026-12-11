@@ -20,7 +20,17 @@ self.onmessage = async ({data}) => {
     let inputIndex = 0;
     py.setStdin({stdin:()=>inputIndex < lines.length ? lines[inputIndex++] : null});
     self.postMessage({type:'status',text:'正在准备本次示例…'});
-    if (data.packages?.length) await py.loadPackage(data.packages);
+    const packages = data.packages || [];
+    // Load jieba's tokenizer and default dictionary only for its chapter examples.
+    if (packages.includes('jieba')) {
+      self.postMessage({type:'status',text:'正在加载 jieba 中文分词词典…'});
+      const archive = await fetch('./vendor/jieba-0.42.1-core.zip');
+      if (!archive.ok) throw new Error('jieba 下载失败，请重试。');
+      py.unpackArchive(await archive.arrayBuffer(), 'zip', {extractDir:'/tmp/study-packages'});
+      py.runPython('import sys\nsys.path.insert(0, "/tmp/study-packages")');
+    }
+    const bundledPackages = packages.filter(name => name !== 'jieba');
+    if (bundledPackages.length) await py.loadPackage(bundledPackages);
     await py.loadPackagesFromImports(data.code);
     py.FS.mkdirTree('/study');
     py.FS.chdir('/study');

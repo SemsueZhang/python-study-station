@@ -1664,6 +1664,106 @@
     "note": ""
   },
   {
+    "id": "ch9-57985c9a85c5",
+    "chapter": 9,
+    "section": "s1",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-16726ef09daf",
+    "chapter": 9,
+    "section": "s2",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-a28137084812",
+    "chapter": 9,
+    "section": "s3",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-3d49546d9b7e",
+    "chapter": 9,
+    "section": "s3",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-93e6fa5baece",
+    "chapter": 9,
+    "section": "s4",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-3868853eb0a5",
+    "chapter": 9,
+    "section": "s4",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-b02e27a14d38",
+    "chapter": 9,
+    "section": "s5",
+    "expectedError": "",
+    "files": [],
+    "packages": [
+      "jieba"
+    ],
+    "note": ""
+  },
+  {
+    "id": "ch9-3767058ff812",
+    "chapter": 9,
+    "section": "s6",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch9-694687d19751",
+    "chapter": 9,
+    "section": "s7",
+    "expectedError": "",
+    "files": [
+      "sample.txt"
+    ],
+    "packages": [
+      "jieba"
+    ],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
+    "id": "ch9-1fa7a5522214",
+    "chapter": 9,
+    "section": "s8",
+    "expectedError": "",
+    "files": [
+      "sample.txt"
+    ],
+    "packages": [
+      "jieba"
+    ],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
     "id": "ch7-ai-demo",
     "chapter": 7,
     "section": "s7",

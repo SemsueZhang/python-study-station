@@ -4839,6 +4839,602 @@
           "context": null
         }
       ]
+    },
+    {
+      "id": 9,
+      "title": "组合数据类型 II",
+      "description": "用列表推导式整理数据，通过中文分词统计人物称呼",
+      "color": "#975329",
+      "source": "第9章_组合数据类型II.md",
+      "sections": [
+        {
+          "id": "intro",
+          "title": "开始这一章",
+          "markdown": "怎样从一段中文里找出被提到最多的人？“玄德”和“刘备”可以指同一个人，“将军”却可能指不同的人。本章沿着课件的三个主题学习列表推导式、jieba 中文分词和文本词频统计。先接着[第8章的字典与键值映射](第8章_组合数据类型.md#11-字典与键值映射)学习怎样查、改、删，再用字典把分散在文本中的称呼汇总起来。"
+        },
+        {
+          "id": "s1",
+          "title": "1. 按键访问与遍历字典",
+          "markdown": "在 `capitals = {\"中国\": \"北京\", \"法国\": \"巴黎\"}` 中，国家是键，首都是值。直接写 `for country in capitals` 会依次得到键。要同时用到国家和首都，可以遍历 `items()`，用两个变量接住每对键和值。\n\n```python\ncapitals = {\"中国\": \"北京\", \"法国\": \"巴黎\"}\nkeys = capitals.keys()\ncapitals[\"日本\"] = \"东京\"\n\nprint(\"北京\" in capitals)\nprint(list(keys))\nprint(list(capitals.values()))\nfor country, city in capitals.items():\n    print(country, city)\n```\n\n第一行输出 `False`，因为 `in capitals` 检查键。要查值可以写 `\"北京\" in capitals.values()`。`keys()`、`values()`、`items()` 返回的视图会反映字典后续的变化，因此先取得的 `keys` 也包含后来加入的 `\"日本\"`。在 Python 3.7 及以上版本，遍历按插入顺序进行。"
+        },
+        {
+          "id": "s2",
+          "title": "2. 查询、删除与默认值",
+          "markdown": "| 写法 | 键存在时 | 键缺失时 |\n| --- | --- | --- |\n| `d[k]` | 取出对应值，保留键值对 | 产生 `KeyError` |\n| `d.get(k, default)` | 返回对应值，保留键值对 | 返回默认值；省略默认值时返回 `None` |\n| `d.pop(k, default)` | 返回对应值，并删除键值对 | 返回给出的默认值；省略默认值时产生 `KeyError` |\n| `del d[k]` | 删除对应键值对 | 产生 `KeyError` |\n\n```python\nscores = {\"小林\": 82, \"小周\": 90}\nprint(scores.get(\"小陈\", 0), len(scores))\nscores[\"小林\"] = 95\nprint(scores.popitem())\nprint(scores.pop(\"小陈\", 0))\ndel scores[\"小林\"]\nprint(scores)\n```\n\n输出依次为 `0 2`、`('小周', 90)`、`0` 和 `{}`。`get` 读取缺失键时不会把它写入字典。Python 3.7 及以上版本的 `popitem()` 弹出最后插入的键值对，更新“小林”的分数保留了原来的插入位置。对空字典调用 `popitem()` 会产生 `KeyError`。如果要一次清空全部记录，可以直接调用 `scores.clear()`。"
+        },
+        {
+          "id": "s3",
+          "title": "3. 从循环写出列表推导式",
+          "markdown": "处理一批数据时，可以把“遍历、筛选、生成结果”写成 `[表达式 for 变量 in 可迭代对象 if 条件]`。阅读时先看 `for` 取到了谁，再看 `if` 是否放行，最后计算开头的表达式。省略 `if` 会保留每一项。\n\n```python\nsquares = []\nfor x in range(6):\n    if x % 2 == 0:\n        squares.append(x * x)\n\nprint(squares)\nprint([x * x for x in range(6) if x % 2 == 0])\n```\n\n两行均输出 `[0, 4, 16]`。`range(6)` 给出 0 至 5，其中 0、2、4 通过筛选。结果列表保持遍历顺序。\n\n```python\nfruit = [\" banana\", \" loganberry \", \"passion fruit \"]\ncleaned = [name.strip() for name in fruit]\nprint(cleaned)\nprint(fruit[0] == \" banana\")\n```\n\n输出 `['banana', 'loganberry', 'passion fruit']` 和 `True`。`strip()` 清除字符串两端的空白，保留 `passion fruit` 中间的空格。推导式把处理结果放进新列表。"
+        },
+        {
+          "id": "s4",
+          "title": "4. 找出全部位置与展开嵌套循环",
+          "markdown": "一组分数的最高分可能出现多次。`scores.index(max(scores))` 只能找到第一次出现的位置。课件的办法是先算最大值，再遍历所有下标。\n\n```python\nscores = [10, 5, 6, 10, 1]\nhighest = max(scores)\npositions = [i for i in range(len(scores)) if scores[i] == highest]\nprint(positions)\n```\n\n输出 `[0, 3]`。开头的表达式是 `i`，因此结果保存下标。把 `max(scores)` 放在循环外只需求一次最大值。这个例子假设至少有一个分数，空列表没有最大元素。\n\n```python\nrows = [[1, 2], [], [3, 4, 5]]\nprint([value for row in rows for value in row if value % 2 == 1])\n```\n\n输出 `[1, 3, 5]`。两个 `for` 按从左到右的顺序对应外层和内层循环。每取出一行就遍历其中的元素，遇到空行时内层循环执行零次。"
+        },
+        {
+          "id": "s5",
+          "title": "5. 用 jieba 做中文分词",
+          "markdown": "英文单词之间常有空格，中文句子里的词界通常需要推断。jieba 的精确模式利用词典中的候选词和词频选择切分路径，也可借助模型识别未登录词。`jieba.lcut(text)` 返回词语列表，标点也可能出现在列表中。\n\n在自己的 Python 环境中，可以在终端执行 `python -m pip install jieba`。网页里的分词示例会自动加载 jieba 0.42.1。\n\n```python\nimport jieba\n\nprint(jieba.lcut(\"中国是一个伟大的国家\"))\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))\njieba.add_word(\"蟒蛇语言\")\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))\n```\n\n第一行得到 `['中国', '是', '一个', '伟大', '的', '国家']`。后两行可以对照观察“蟒蛇语言”在加入词典前后的边界。领域术语或人名经常需要自定义词。先加入词典，再对原文重新分词，才能得到更新后的结果。"
+        },
+        {
+          "id": "s6",
+          "title": "6. 用字典计数并按词频排序",
+          "markdown": "设一个词已经出现了三次，第四次遇到时就把旧值加一。第一次遇到时需要从零开始，因此可以对所有词统一写成 `counts[word] = counts.get(word, 0) + 1`。\n\n```python\nwords = [\"刘备\", \"孔明\", \"刘备\", \"曹操\", \"孔明\", \"刘备\"]\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\n\nitems = list(counts.items())\nitems.sort(key=lambda pair: pair[1], reverse=True)\nprint(items[:2])\n```\n\n输出 `[('刘备', 3), ('孔明', 2)]`。每个 `pair` 是 `(词, 次数)`，所以排序依据是下标 1。切片 `items[:2]` 在不足两项时返回现有的项。Python 的排序稳定，同频词在这段程序里保持首次出现在文本中的顺序。\n\n<details>\n<summary>为什么不直接写 sorted(counts)？</summary>\n\n遍历字典默认取得键，`sorted(counts)` 因而按词本身排序。要展示词和次数，可以对 `counts.items()` 排序，并用 `key` 指定比较每对中的次数。\n\n</details>"
+        },
+        {
+          "id": "s7",
+          "title": "7. 《三国演义》实例：从原文到词频表",
+          "markdown": "课件先对《三国演义》分词，略去单字符词，再观察高频词。网页示例文件 `sample.txt` 包含两行教学短句，使用课件中的人物称呼，便于手工复算。在本地分析全书时，下载课件提供的 UTF-8 文本并替换文件路径即可。[课件使用的《三国演义》文本](https://python123.io/resources/pye/threekingdoms.txt)\n\n```python\nimport jieba\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    if len(word.strip()) < 2:\n        continue\n    counts[word] = counts.get(word, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor word, count in ranked[:15]:\n    print(f\"{word} {count}\")\n```\n\n在示例文件中，“孔明”和“将军”各出现两次。“将军”可以进入高频词表，只有一次的“诸葛亮”也单列一项。这里统计的是分词结果中的词形。过滤单字符词只是本例的简化规则，如果研究对象含有单字姓名或简称，就需要重新检查这条规则。"
+        },
+        {
+          "id": "s8",
+          "title": "8. 从词频到人物称呼统计",
+          "markdown": "把“诸葛亮”归入“孔明”、把“玄德”归入“刘备”后再累加，两种写法就会计入同一个键。课件还列出“却说”“将军”等排除词。下面研究的是指定人物，所以用一张别名表同时限定统计对象。表中保留标准称呼自身，否则原文里的“孔明”也会被漏掉。\n\n```python\nimport jieba\n\naliases = {\n    \"诸葛亮\": \"孔明\", \"孔明曰\": \"孔明\", \"孔明\": \"孔明\",\n    \"玄德\": \"刘备\", \"玄德曰\": \"刘备\", \"刘备\": \"刘备\",\n    \"关公\": \"关羽\", \"云长\": \"关羽\", \"关羽\": \"关羽\",\n    \"孟德\": \"曹操\", \"曹操\": \"曹操\",\n}\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    name = aliases.get(word)\n    if name is not None:\n        counts[name] = counts.get(name, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor name, count in ranked[:10]:\n    print(f\"{name} {count}\")\n```\n\n回到上节的词频表，手动加总“诸葛亮”和“孔明”的次数，可以核对程序输出的“孔明 3”。“将军”没有对应的指定人物，因此跳过。课件还尝试把“丞相”归入“曹操”，应用到全书时应抽查上下文，因为官职可能有不同指代。最终的数字表示**按当前分词与别名规则识别到的提及次数**。同一人物在一场对话中被提到多次，就会计数多次。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ch9-q1",
+          "chapter": 9,
+          "number": 1,
+          "prompt": "已知 `d = {\"甲\": \"北京\"}`，哪个表达式得到 `True`？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`\"北京\" in d`"
+            },
+            {
+              "label": "B",
+              "markdown": "`\"甲\" in d.values()`"
+            },
+            {
+              "label": "C",
+              "markdown": "`\"甲\" in d`"
+            },
+            {
+              "label": "D",
+              "markdown": "`\"北京\" in d.keys()`"
+            }
+          ],
+          "answer": "C",
+          "explanation": "直接对字典使用 in 会检查键。“甲”是键，“北京”是值。",
+          "context": null
+        },
+        {
+          "id": "ch9-q2",
+          "chapter": 9,
+          "number": 2,
+          "prompt": "执行下面的程序会打印什么？\n\n```python\nd = {\"a\": 1}\nkeys = d.keys()\nd[\"b\"] = 2\nprint(list(keys))\n```",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`['a', 'b']`"
+            },
+            {
+              "label": "B",
+              "markdown": "`['a']`"
+            },
+            {
+              "label": "C",
+              "markdown": "`[1, 2]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`[('a', 1), ('b', 2)]`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "keys 是动态视图，转成列表时 b 已加入字典。",
+          "context": null
+        },
+        {
+          "id": "ch9-q3",
+          "chapter": 9,
+          "number": 3,
+          "prompt": "设 `d = {}`，执行 `v = d.get(\"x\", 5)` 后，`(v, len(d))` 是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`(None, 0)`"
+            },
+            {
+              "label": "B",
+              "markdown": "`(5, 1)`"
+            },
+            {
+              "label": "C",
+              "markdown": "`(0, 5)`"
+            },
+            {
+              "label": "D",
+              "markdown": "`(5, 0)`"
+            }
+          ],
+          "answer": "D",
+          "explanation": "缺失键触发默认值 5。get 只读取，空字典的长度仍然是 0。",
+          "context": null
+        },
+        {
+          "id": "ch9-q4",
+          "chapter": 9,
+          "number": 4,
+          "prompt": "需要从字典中删除键 k，并在它存在时取得原值，缺失时取得 0。应使用哪种写法？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`d.get(k, 0)`"
+            },
+            {
+              "label": "B",
+              "markdown": "`d.pop(k, 0)`"
+            },
+            {
+              "label": "C",
+              "markdown": "`del d[k]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`d.popitem()`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "pop 按给定键删除并返回值，第二个实参处理键缺失的情况。",
+          "context": null
+        },
+        {
+          "id": "ch9-q5",
+          "chapter": 9,
+          "number": 5,
+          "prompt": "在 Python 3.7 及以上版本中，下面的程序会输出什么？\n\n```python\nd = {\"红\": 1, \"蓝\": 2}\nd[\"红\"] = 3\nprint(d.popitem())\n```",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`('红', 1)`"
+            },
+            {
+              "label": "B",
+              "markdown": "`('红', 3)`"
+            },
+            {
+              "label": "C",
+              "markdown": "`('蓝', 2)`"
+            },
+            {
+              "label": "D",
+              "markdown": "`2`"
+            }
+          ],
+          "answer": "C",
+          "explanation": "更新红对应的值保留原插入位置。蓝是最后插入的键，popitem 返回完整的键值对。",
+          "context": null
+        },
+        {
+          "id": "ch9-q6",
+          "chapter": 9,
+          "number": 6,
+          "prompt": "执行 `d = {\"a\": 1}; d.clear()` 后，哪个表达式为真？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`d == {\"a\": None}`"
+            },
+            {
+              "label": "B",
+              "markdown": "`\"a\" in d`"
+            },
+            {
+              "label": "C",
+              "markdown": "`len(d) == 1`"
+            },
+            {
+              "label": "D",
+              "markdown": "`d == {}`"
+            }
+          ],
+          "answer": "D",
+          "explanation": "clear 原地移除所有键值对，名称 d 仍引用这个已清空的字典。",
+          "context": null
+        },
+        {
+          "id": "ch9-q7",
+          "chapter": 9,
+          "number": 7,
+          "prompt": "表达式 `[n * n for n in range(5) if n % 2]` 的结果是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`[1, 9]`"
+            },
+            {
+              "label": "B",
+              "markdown": "`[0, 4, 16]`"
+            },
+            {
+              "label": "C",
+              "markdown": "`[1, 3]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`[0, 1, 4, 9, 16]`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "在 0 到 4 中，奇数 1 和 3 的余数为 1，通过筛选后分别平方。",
+          "context": null
+        },
+        {
+          "id": "ch9-q8",
+          "chapter": 9,
+          "number": 8,
+          "prompt": "用 `[s.strip() for s in [\" a b \", \" c\"]]` 清理字符串，结果是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`['ab', 'c']`"
+            },
+            {
+              "label": "B",
+              "markdown": "`['a b', 'c']`"
+            },
+            {
+              "label": "C",
+              "markdown": "`['a', 'b', 'c']`"
+            },
+            {
+              "label": "D",
+              "markdown": "`[' a b ', ' c']`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "strip 清除两端空白，内部空格保留。每个输入字符串对应一个输出元素。",
+          "context": null
+        },
+        {
+          "id": "ch9-q9",
+          "chapter": 9,
+          "number": 9,
+          "prompt": "已知 `a = [4, 8, 3, 8]` 和 `m = max(a)`，哪个表达式得到所有最大元素的下标？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`[x for x in a if x == m]`"
+            },
+            {
+              "label": "B",
+              "markdown": "`[a.index(m)]`"
+            },
+            {
+              "label": "C",
+              "markdown": "`[i for i in range(len(a)) if i == m]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`[i for i in range(len(a)) if a[i] == m]`"
+            }
+          ],
+          "answer": "D",
+          "explanation": "遍历原列表的下标，检查对应值是否为 8，再输出通过检查的下标 1 和 3。",
+          "context": null
+        },
+        {
+          "id": "ch9-q10",
+          "chapter": 9,
+          "number": 10,
+          "prompt": "表达式 `[(x, y) for x in [1, 2] for y in [3, 4] if x + y == 5]` 返回什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`[(2, 3), (1, 4)]`"
+            },
+            {
+              "label": "B",
+              "markdown": "`[(1, 3), (2, 4)]`"
+            },
+            {
+              "label": "C",
+              "markdown": "`[(1, 4), (2, 3)]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`[(1, 2), (3, 4)]`"
+            }
+          ],
+          "answer": "C",
+          "explanation": "先固定 x 为 1，只有 y 为 4 时通过。再固定 x 为 2，只有 y 为 3 时通过。",
+          "context": null
+        },
+        {
+          "id": "ch9-q11",
+          "chapter": 9,
+          "number": 11,
+          "prompt": "调用 `jieba.lcut(text)` 后，通常可以直接用哪种操作取第一个分词结果（假设文本非空且有分词结果）？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`jieba.lcut(text).keys()`"
+            },
+            {
+              "label": "B",
+              "markdown": "`jieba.lcut(text)[0]`"
+            },
+            {
+              "label": "C",
+              "markdown": "`jieba.lcut(text).get(0)`"
+            },
+            {
+              "label": "D",
+              "markdown": "`next(jieba.lcut(text))`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "lcut 返回列表，可按下标读取。列表本身没有 keys 或 get 方法，也不能直接传给 next。",
+          "context": null
+        },
+        {
+          "id": "ch9-q12",
+          "chapter": 9,
+          "number": 12,
+          "prompt": "领域词“蟒蛇语言”经常被拆开。使用同一个 jieba 分词器时，哪一组操作可以让词典修改作用于这次分词？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "先 add_word，再对原文调用 lcut"
+            },
+            {
+              "label": "B",
+              "markdown": "先 lcut，再 add_word，直接读取旧列表"
+            },
+            {
+              "label": "C",
+              "markdown": "仅对原文调用 strip"
+            },
+            {
+              "label": "D",
+              "markdown": "将词语加入统计结果的键，然后读取旧列表"
+            }
+          ],
+          "answer": "A",
+          "explanation": "add_word 更新分词器词典，之后执行的分词才会依据新词典选择词界。",
+          "context": null
+        },
+        {
+          "id": "ch9-q13",
+          "chapter": 9,
+          "number": 13,
+          "prompt": "为什么对没有空格的中文句子调用 `text.split()`，通常无法取得句中各个词语？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "它会把每个汉字拆开"
+            },
+            {
+              "label": "B",
+              "markdown": "它只支持 ASCII 文本"
+            },
+            {
+              "label": "C",
+              "markdown": "它会自动删除所有汉字"
+            },
+            {
+              "label": "D",
+              "markdown": "默认分隔依据是空白，句内的词界通常没有空白标记"
+            }
+          ],
+          "answer": "D",
+          "explanation": "split 默认寻找空白分隔。中文分词还需结合词典和上下文等信息判断词界。",
+          "context": null
+        },
+        {
+          "id": "ch9-q14",
+          "chapter": 9,
+          "number": 14,
+          "prompt": "处理词序列 `[\"云长\", \"关公\", \"云长\"]` 时，从空字典开始逐词执行 `d[w] = d.get(w, 0) + 1`。最后 `d[\"云长\"]` 等于多少？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "1"
+            },
+            {
+              "label": "B",
+              "markdown": "2"
+            },
+            {
+              "label": "C",
+              "markdown": "3"
+            },
+            {
+              "label": "D",
+              "markdown": "4"
+            }
+          ],
+          "answer": "B",
+          "explanation": "两次遇到云长时分别从 0 加到 1、从 1 加到 2。关公仍使用自己的键。",
+          "context": null
+        },
+        {
+          "id": "ch9-q15",
+          "chapter": 9,
+          "number": 15,
+          "prompt": "在 `sorted(counts.items(), key=lambda p: p[1], reverse=True)` 中，`p[1]` 是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "词语的第二个汉字"
+            },
+            {
+              "label": "B",
+              "markdown": "词语在原文的首次位置"
+            },
+            {
+              "label": "C",
+              "markdown": "这对键值对中保存的出现次数"
+            },
+            {
+              "label": "D",
+              "markdown": "排序后的名次"
+            }
+          ],
+          "answer": "C",
+          "explanation": "items 逐项给出 (词, 次数)，下标 1 取得次数，reverse=True 使高频项靠前。",
+          "context": null
+        },
+        {
+          "id": "ch9-q16",
+          "chapter": 9,
+          "number": 16,
+          "prompt": "若 `ranked` 只有 3 项，怎样展示现有的最多 10 项且避免下标越界？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`for item in ranked[:10]:`"
+            },
+            {
+              "label": "B",
+              "markdown": "`for i in range(10): print(ranked[i])`"
+            },
+            {
+              "label": "C",
+              "markdown": "`print(ranked[10])`"
+            },
+            {
+              "label": "D",
+              "markdown": "`print(ranked[3])`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "切片上界可超过列表长度，此时到列表末尾为止。直接访问下标 3 或更大的位置会越界。",
+          "context": null
+        },
+        {
+          "id": "ch9-q17",
+          "chapter": 9,
+          "number": 17,
+          "prompt": "词表为 `[\"孔明\", \"诸葛亮\", \"将军\", \"孔明\"]`。只统计孔明，把“诸葛亮”也映射为“孔明”，最后的次数是多少？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "1"
+            },
+            {
+              "label": "B",
+              "markdown": "2"
+            },
+            {
+              "label": "C",
+              "markdown": "4"
+            },
+            {
+              "label": "D",
+              "markdown": "3"
+            }
+          ],
+          "answer": "D",
+          "explanation": "两个“孔明”和一个“诸葛亮”映射到同一键，“将军”跳过。",
+          "context": null
+        },
+        {
+          "id": "ch9-q18",
+          "chapter": 9,
+          "number": 18,
+          "prompt": "把所有“丞相”都计入“曹操”，可能带来哪种偏差？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "排序会把次数转换成字符串"
+            },
+            {
+              "label": "B",
+              "markdown": "get 会自动覆盖同频人物"
+            },
+            {
+              "label": "C",
+              "markdown": "其他人物的官职称呼可能被错算给曹操"
+            },
+            {
+              "label": "D",
+              "markdown": "字典无法保存两个汉字的键"
+            }
+          ],
+          "answer": "C",
+          "explanation": "官职的指代取决于上下文。若另一位人物也被称为丞相，无条件映射就会误计。",
+          "context": null
+        },
+        {
+          "id": "ch9-q19",
+          "chapter": 9,
+          "number": 19,
+          "prompt": "文本里有一位人物常被简称为“羽”。对每个词先执行 `if len(word) == 1: continue` 会有什么影响？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "这个单字简称的提及可能被漏掉"
+            },
+            {
+              "label": "B",
+              "markdown": "所有双字人名都会被删除"
+            },
+            {
+              "label": "C",
+              "markdown": "程序会把羽自动还原为关羽"
+            },
+            {
+              "label": "D",
+              "markdown": "只会影响标点"
+            }
+          ],
+          "answer": "A",
+          "explanation": "按长度筛选会跳过每个单字符词，姓名简称和标点都可能满足条件。",
+          "context": null
+        },
+        {
+          "id": "ch9-q20",
+          "chapter": 9,
+          "number": 20,
+          "prompt": "若某人统计值为 12，从本章的别名计数程序可以直接得出哪项结论？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "他出现在 12 个不同章节"
+            },
+            {
+              "label": "B",
+              "markdown": "共识别出 12 个映射到该人的词项"
+            },
+            {
+              "label": "C",
+              "markdown": "他在正文中有 12 段对话"
+            },
+            {
+              "label": "D",
+              "markdown": "共有 12 种称呼指代他"
+            }
+          ],
+          "answer": "B",
+          "explanation": "程序每遇到一个可映射词项就加一，没有按章节、对话或别名种类去重。",
+          "context": null
+        }
+      ]
     }
   ],
   "examples": [
@@ -7221,6 +7817,146 @@
       "expectedError": "",
       "packages": [],
       "note": ""
+    },
+    {
+      "id": "ch9-57985c9a85c5",
+      "chapter": 9,
+      "section": "s1",
+      "title": "1. 按键访问与遍历字典",
+      "original": "capitals = {\"中国\": \"北京\", \"法国\": \"巴黎\"}\nkeys = capitals.keys()\ncapitals[\"日本\"] = \"东京\"\n\nprint(\"北京\" in capitals)\nprint(list(keys))\nprint(list(capitals.values()))\nfor country, city in capitals.items():\n    print(country, city)",
+      "code": "capitals = {\"中国\": \"北京\", \"法国\": \"巴黎\"}\nkeys = capitals.keys()\ncapitals[\"日本\"] = \"东京\"\n\nprint(\"北京\" in capitals)\nprint(list(keys))\nprint(list(capitals.values()))\nfor country, city in capitals.items():\n    print(country, city)",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-16726ef09daf",
+      "chapter": 9,
+      "section": "s2",
+      "title": "2. 查询、删除与默认值",
+      "original": "scores = {\"小林\": 82, \"小周\": 90}\nprint(scores.get(\"小陈\", 0), len(scores))\nscores[\"小林\"] = 95\nprint(scores.popitem())\nprint(scores.pop(\"小陈\", 0))\ndel scores[\"小林\"]\nprint(scores)",
+      "code": "scores = {\"小林\": 82, \"小周\": 90}\nprint(scores.get(\"小陈\", 0), len(scores))\nscores[\"小林\"] = 95\nprint(scores.popitem())\nprint(scores.pop(\"小陈\", 0))\ndel scores[\"小林\"]\nprint(scores)",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-a28137084812",
+      "chapter": 9,
+      "section": "s3",
+      "title": "3. 从循环写出列表推导式",
+      "original": "squares = []\nfor x in range(6):\n    if x % 2 == 0:\n        squares.append(x * x)\n\nprint(squares)\nprint([x * x for x in range(6) if x % 2 == 0])",
+      "code": "squares = []\nfor x in range(6):\n    if x % 2 == 0:\n        squares.append(x * x)\n\nprint(squares)\nprint([x * x for x in range(6) if x % 2 == 0])",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-3d49546d9b7e",
+      "chapter": 9,
+      "section": "s3",
+      "title": "3. 从循环写出列表推导式",
+      "original": "fruit = [\" banana\", \" loganberry \", \"passion fruit \"]\ncleaned = [name.strip() for name in fruit]\nprint(cleaned)\nprint(fruit[0] == \" banana\")",
+      "code": "fruit = [\" banana\", \" loganberry \", \"passion fruit \"]\ncleaned = [name.strip() for name in fruit]\nprint(cleaned)\nprint(fruit[0] == \" banana\")",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-93e6fa5baece",
+      "chapter": 9,
+      "section": "s4",
+      "title": "4. 找出全部位置与展开嵌套循环",
+      "original": "scores = [10, 5, 6, 10, 1]\nhighest = max(scores)\npositions = [i for i in range(len(scores)) if scores[i] == highest]\nprint(positions)",
+      "code": "scores = [10, 5, 6, 10, 1]\nhighest = max(scores)\npositions = [i for i in range(len(scores)) if scores[i] == highest]\nprint(positions)",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-3868853eb0a5",
+      "chapter": 9,
+      "section": "s4",
+      "title": "4. 找出全部位置与展开嵌套循环",
+      "original": "rows = [[1, 2], [], [3, 4, 5]]\nprint([value for row in rows for value in row if value % 2 == 1])",
+      "code": "rows = [[1, 2], [], [3, 4, 5]]\nprint([value for row in rows for value in row if value % 2 == 1])",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-b02e27a14d38",
+      "chapter": 9,
+      "section": "s5",
+      "title": "5. 用 jieba 做中文分词",
+      "original": "import jieba\n\nprint(jieba.lcut(\"中国是一个伟大的国家\"))\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))\njieba.add_word(\"蟒蛇语言\")\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))",
+      "code": "import jieba\n\nprint(jieba.lcut(\"中国是一个伟大的国家\"))\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))\njieba.add_word(\"蟒蛇语言\")\nprint(jieba.lcut(\"蟒蛇语言真有趣\"))",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [
+        "jieba"
+      ],
+      "note": ""
+    },
+    {
+      "id": "ch9-3767058ff812",
+      "chapter": 9,
+      "section": "s6",
+      "title": "6. 用字典计数并按词频排序",
+      "original": "words = [\"刘备\", \"孔明\", \"刘备\", \"曹操\", \"孔明\", \"刘备\"]\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\n\nitems = list(counts.items())\nitems.sort(key=lambda pair: pair[1], reverse=True)\nprint(items[:2])",
+      "code": "words = [\"刘备\", \"孔明\", \"刘备\", \"曹操\", \"孔明\", \"刘备\"]\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\n\nitems = list(counts.items())\nitems.sort(key=lambda pair: pair[1], reverse=True)\nprint(items[:2])",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch9-694687d19751",
+      "chapter": 9,
+      "section": "s7",
+      "title": "7. 《三国演义》实例：从原文到词频表",
+      "original": "import jieba\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    if len(word.strip()) < 2:\n        continue\n    counts[word] = counts.get(word, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor word, count in ranked[:15]:\n    print(f\"{word} {count}\")",
+      "code": "import jieba\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    if len(word.strip()) < 2:\n        continue\n    counts[word] = counts.get(word, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor word, count in ranked[:15]:\n    print(f\"{word} {count}\")",
+      "input": "",
+      "files": {
+        "sample.txt": "孔明、玄德、关公、将军。\n诸葛亮、孔明、刘备、云长、将军。\n"
+      },
+      "expectedError": "",
+      "packages": [
+        "jieba"
+      ],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch9-1fa7a5522214",
+      "chapter": 9,
+      "section": "s8",
+      "title": "8. 从词频到人物称呼统计",
+      "original": "import jieba\n\naliases = {\n    \"诸葛亮\": \"孔明\", \"孔明曰\": \"孔明\", \"孔明\": \"孔明\",\n    \"玄德\": \"刘备\", \"玄德曰\": \"刘备\", \"刘备\": \"刘备\",\n    \"关公\": \"关羽\", \"云长\": \"关羽\", \"关羽\": \"关羽\",\n    \"孟德\": \"曹操\", \"曹操\": \"曹操\",\n}\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    name = aliases.get(word)\n    if name is not None:\n        counts[name] = counts.get(name, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor name, count in ranked[:10]:\n    print(f\"{name} {count}\")",
+      "code": "import jieba\n\naliases = {\n    \"诸葛亮\": \"孔明\", \"孔明曰\": \"孔明\", \"孔明\": \"孔明\",\n    \"玄德\": \"刘备\", \"玄德曰\": \"刘备\", \"刘备\": \"刘备\",\n    \"关公\": \"关羽\", \"云长\": \"关羽\", \"关羽\": \"关羽\",\n    \"孟德\": \"曹操\", \"曹操\": \"曹操\",\n}\n\nwith open(\"sample.txt\", encoding=\"utf-8\") as source:\n    words = jieba.lcut(source.read())\n\ncounts = {}\nfor word in words:\n    name = aliases.get(word)\n    if name is not None:\n        counts[name] = counts.get(name, 0) + 1\n\nranked = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\nfor name, count in ranked[:10]:\n    print(f\"{name} {count}\")",
+      "input": "",
+      "files": {
+        "sample.txt": "孔明、玄德、关公、将军。\n诸葛亮、孔明、刘备、云长、将军。\n"
+      },
+      "expectedError": "",
+      "packages": [
+        "jieba"
+      ],
+      "note": "所需文件已放入本次运行的虚拟目录。"
     },
     {
       "id": "ch7-ai-demo",

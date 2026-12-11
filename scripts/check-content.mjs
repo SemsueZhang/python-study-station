@@ -9,7 +9,7 @@ const parser=unified().use(remarkParse);
 const ids=new Set();let bodyCodes=0,refs=0,tables=0;
 function unique(id){assert(!ids.has(id),`重复 ID ${id}`);ids.add(id)}
 function walk(node,fn){fn(node);node.children?.forEach(n=>walk(n,fn))}
-assert.deepEqual(d.chapters.map(c=>c.id),[1,2,3,4,5,6,7,8]);
+assert.deepEqual(d.chapters.map(c=>c.id),[1,2,3,4,5,6,7,8,9]);
 for(const c of d.chapters){
  unique(`ch${c.id}`);assert.equal(c.questions.length,20);
  const text=await readFile(`${source}/${c.source}`,'utf8');
