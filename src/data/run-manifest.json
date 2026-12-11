@@ -1764,6 +1764,129 @@
     "note": "所需文件已放入本次运行的虚拟目录。"
   },
   {
+    "id": "ch10-6c654b1291c7",
+    "chapter": 10,
+    "section": "s1",
+    "expectedError": "",
+    "files": [
+      "问候.txt"
+    ],
+    "packages": [],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
+    "id": "ch10-2098199579ea",
+    "chapter": 10,
+    "section": "s2",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch10-5fc520eaa56d",
+    "chapter": 10,
+    "section": "s3",
+    "expectedError": "",
+    "files": [
+      "观察.txt"
+    ],
+    "packages": [],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
+    "id": "ch10-2792adbc05d6",
+    "chapter": 10,
+    "section": "s3",
+    "expectedError": "",
+    "files": [
+      "观察.txt"
+    ],
+    "packages": [],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
+    "id": "ch10-032757d3e819",
+    "chapter": 10,
+    "section": "s4",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch10-56643e96e325",
+    "chapter": 10,
+    "section": "s5",
+    "expectedError": "",
+    "files": [
+      "中央一号文件2023.txt"
+    ],
+    "packages": [
+      "jieba",
+      "wordcloud",
+      "matplotlib"
+    ],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
+    "id": "ch10-22cc77451a5e",
+    "chapter": 10,
+    "section": "s6",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch10-29958ebf6a06",
+    "chapter": 10,
+    "section": "s7",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch11-194319bc05e7",
+    "chapter": 11,
+    "section": "s2",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch11-ea9943fb8a92",
+    "chapter": 11,
+    "section": "s3",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch11-e11520232289",
+    "chapter": 11,
+    "section": "s4",
+    "expectedError": "",
+    "files": [],
+    "packages": [],
+    "note": ""
+  },
+  {
+    "id": "ch11-64600ca4119c",
+    "chapter": 11,
+    "section": "s4",
+    "expectedError": "",
+    "files": [
+      "成绩.csv",
+      "空表.csv"
+    ],
+    "packages": [],
+    "note": "所需文件已放入本次运行的虚拟目录。"
+  },
+  {
     "id": "ch7-ai-demo",
     "chapter": 7,
     "section": "s7",

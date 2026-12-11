@@ -5435,6 +5435,1173 @@
           "context": null
         }
       ]
+    },
+    {
+      "id": 10,
+      "title": "文件和数据格式化",
+      "description": "读写文件，生成中文词云，整理一维数据与 CSV 表格",
+      "color": "#31638a",
+      "source": "第10章_文件和数据格式化.md",
+      "sections": [
+        {
+          "id": "intro",
+          "title": "开始这一章",
+          "markdown": "一份文件可以有几种读法。读取政策文件时，我们要把字节解码成文字，分词后生成词云。读取城市指标表时，我们还要认出行、列和缺失字段，才能计算。本章从这两项任务学习文件操作、一维数据和 CSV 表格。\n\n网页为每个示例提供独立的临时目录。展开“本次示例文件”可以查看预置文本，程序写入的文件可以在同一次运行中重新打开并核对。"
+        },
+        {
+          "id": "s1",
+          "title": "1. 同一份文件的两种读法",
+          "markdown": "文件保存的是字节。文本模式依据字符编码把字节解码为 `str`，适合读文章和源代码。二进制模式给出 `bytes`，可以检查原始字节，也可以读 PNG 等有专门格式的文件。下面两次打开的是同一个文件。\n\n```python\nwith open(\"问候.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\nwith open(\"问候.txt\", \"rb\") as f:\n    raw = f.read()\n\nprint(text, len(text))\nprint(raw.hex(\" \"), len(raw))\nprint(raw.decode(\"utf-8\") == text)\n```\n\n文件中只有“中国!”三个字符。输出的七个字节为 `e4 b8 ad e5 9b bd 21`。两个汉字在 UTF-8 中各占三个字节，英文感叹号占一个字节。`text.encode(\"utf-8\")` 可以反向得到这些字节。读文本时应使用写入时的编码，解码错误可能引起异常或乱码。"
+        },
+        {
+          "id": "s2",
+          "title": "2. 路径、打开模式和关闭",
+          "markdown": "`open(\"data/name.txt\", \"r\", encoding=\"utf-8\")` 从**当前工作目录**寻找 data 子目录。绝对路径指定完整位置，例如 Windows 的 `D:/PYE/f.txt`。如果自己写反斜杠路径，可以用原始字符串 `r\"D:\\PYE\\f.txt\"`。网页中的示例使用相对路径。\n\n| 模式 | 文件存在时 | 文件缺失时 |\n| --- | --- | --- |\n| `r` 读取 | 从开头读 | 产生 `FileNotFoundError` |\n| `w` 覆盖写 | 打开时清空 | 创建文件 |\n| `x` 新建写 | 产生 `FileExistsError` | 创建文件 |\n| `a` 追加写 | 写入时添加到末尾 | 创建文件 |\n\n基本模式还可以组合。`t` 表示文本，默认模式是 `rt`。`rb` 按字节读取，`wb` 按字节覆盖写。`b` 需要和基本模式组合使用。加上 `+` 允许同时读写，原模式的创建、清空或追加规则依然有效。\n\n```python\nwith open(\"记录.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"第一条\\n\")\nwith open(\"记录.txt\", \"a+\", encoding=\"utf-8\") as f:\n    f.write(\"第二条\\n\")\n    f.seek(0)\n    print(f.read(), end=\"\")\nprint(f.closed)\n```\n\n`seek(0)` 把读写位置移回开头，因此可以读到两行。执行完 `with` 代码块，文件对象会自动关闭，最后输出 `True`。手动用 `f = open(...)` 打开时，要负责调用 `f.close()`。"
+        },
+        {
+          "id": "s3",
+          "title": "3. 读一段、读一行或遍历全文",
+          "markdown": "每次读取都从当前位置开始，读到哪里，下次就从哪里继续。`read(n)` 在文本模式最多读 n 个字符，在二进制模式最多读 n 个字节。`readline()` 读取一行，通常保留行尾换行符。`readlines()` 将剩余各行收集为列表，可选的 `hint` 是总大小提示。\n\n```python\nwith open(\"观察.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read(2)))\n    print(repr(f.readline()))\n    print(f.readlines())\n    print(repr(f.read()))\n```\n\n原文件为 `春雨\\n\\n秋风\\n`。读完“春雨”时，第一行的换行符还在；下一次读取得到 `'\\n'`。此后 `readlines()` 得到 `['\\n', '秋风\\n']`。最后读到文件末尾，返回空字符串 `''`。空行与文件末尾由此可以区分。\n\n```python\nwith open(\"观察.txt\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, start=1):\n        print(number, repr(line))\n\nwith open(\"观察.txt\", encoding=\"utf-8\") as f:\n    block = f.read(2)\n    while block:\n        print(repr(block))\n        block = f.read(2)\n```\n\n按行遍历适合给每一行编号，空行也占一个行号。按固定大小分块适合逐步处理大量数据，一个块可以跨过行界。如果后续算法需要在整篇文章上分词，也可以用一次 `read()` 得到完整字符串。"
+        },
+        {
+          "id": "s4",
+          "title": "4. 写入字符串与多行记录",
+          "markdown": "`write(s)` 写入一个字符串，文本模式下返回写入的字符数。`writelines(lines)` 依次写入各个字符串。两种方法都要求调用者安排换行。\n\n```python\ncities = [\"北京\", \"广州\"]\nwith open(\"城市.txt\", \"w\", encoding=\"utf-8\") as f:\n    print(f.write(\"城市\\n\"))\n    f.writelines(city + \"\\n\" for city in cities)\nwith open(\"城市.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))\n```\n\n依次输出 `3` 和 `'城市\\n北京\\n广州\\n'`。试着把生成器表达式换成 `cities`，再观察北京、广州之间是否还有换行。"
+        },
+        {
+          "id": "s5",
+          "title": "5. 实例：2023 年中央一号文件词云",
+          "markdown": "怎样从一份长文件里看出反复出现的词？先读入正文，用[第9章学过的 jieba](第9章_组合数据类型II.md#5-用-jieba-做中文分词)分词，然后生成词云。文件区收录了《中共中央 国务院关于做好2023年全面推进乡村振兴重点工作的意见》的正文，包括各节标题。[中国政府网原文](https://www.gov.cn/zhengce/2023-02/13/content_5741370.htm)\n\n```python\nimport jieba\nimport matplotlib.pyplot as plt\nfrom wordcloud import WordCloud\n\nwith open(\"中央一号文件2023.txt\", encoding=\"utf-8\") as f:\n    words = jieba.lcut(f.read())\n\nmin_length = 2\nterms = [w for w in words if len(w) >= min_length and w.isalnum()]\ncloud = WordCloud(width=1000, height=700, background_color=\"white\",\n                  font_path=\"wordcloud-zh.ttf\", collocations=False,\n                  random_state=7).generate(\" \".join(terms))\ncloud.to_file(\"中央一号文件词云.png\")\nprint(\"最高频词\", next(iter(cloud.words_)))\nplt.imshow(cloud.to_array())\nplt.axis(\"off\")\nplt.show()\n```\n\n分词结果用空格连接，供 WordCloud 识别词界。`collocations=False` 关闭相邻词组合，`font_path` 指定有中文字形的字体。`to_file` 在本次运行目录写入 PNG，最后三行把同一幅图显示在网页上。\n\n把 `min_length` 从 2 改为 1 再运行，对照“的”“和”等单字对画面的影响。两次使用同一份文本和随机种子，便于观察筛选规则的效果。字体越大的词通常出现越频繁；解读政策含义还要回到该词所在的句子。在本机复现实验时，安装 jieba、wordcloud 和 matplotlib，并将字体路径指向本机的中文字体文件。"
+        },
+        {
+          "id": "s6",
+          "title": "6. 一维数据与分隔符",
+          "markdown": "一列城市名称是一维数据。若顺序与重复都有意义，可以用列表；若只关心出现过哪些城市，可以用集合。同一批数按城市、指标排成表就有了两个维度，再按月份保存多张同结构的表就多出时间维度。通讯录里的地址、邮编、职业列表等嵌套信息，也可用键值对表达复杂结构。\n\n```python\ncities = [\"北京\", \"广州\", \"广州\"]\nwith open(\"名单.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"$\".join(cities))\nwith open(\"名单.txt\", encoding=\"utf-8\") as f:\n    restored = f.read().split(\"$\")\nprint(restored)\nprint(len(restored), len(set(restored)))\n```\n\n输出的列表保留原顺序与重复项，两个长度分别为 3 和 2。`join` 用约定的分隔符连接字符串，`split` 按同一分隔符拆开。`\"甲  乙\".split()` 会合并连续空白。选择分隔符时要检查字段内容：若城市名本身含有 `$`，这种简单存法就无法区分名称中的符号和字段边界。"
+        },
+        {
+          "id": "s7",
+          "title": "7. 二维列表与 CSV 读写",
+          "markdown": "按行存表时，外层列表的每个元素是一行，`table[r][c]` 先定位行，再取该行的列。例如表头是第 0 行，则 `table[1][0]` 是首条记录的第一列。遍历所有单元格时，外层循环取行，内层循环取字段。\n\n对于字段内部没有逗号、引号或换行的简单文件，可以逐行去掉行尾换行，再用 `split(\",\")` 取得字段。写出时用 `\",\".join(row)` 并补上换行。缺失字段仍占一个位置，`广州,,96.4` 的中间列为空。字段本身可能含逗号或换行时，使用标准库 `csv` 处理引号规则。\n\n```python\nimport csv\n\ntable = [[\"城市\", \"环比\", \"备注\"], [\"北京\", \"99.9\", \"甲,乙\"], [\"广州\", \"\", \"待补\"]]\nwith open(\"指标.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(table)\n\nwith open(\"指标.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.reader(f))\nprint(rows == table)\nfor city, rate, note in rows[1:]:\n    if rate:\n        print(city, float(rate), note)\n```\n\n输出 `True` 和 `北京 99.9 甲,乙`。CSV 写入器会给含逗号的备注加引号，读回时“甲,乙”仍是一个字段。读者取得的字段是字符串，计算前需要转换数值并处理空字段。`newline=\"\"` 让 csv 模块统一处理行结束符。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ch10-q1",
+          "chapter": 10,
+          "number": 1,
+          "prompt": "用 UTF-8 保存“中A”，没有换行或字节顺序标记。用 rb 读出的数据长度是多少？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "1"
+            },
+            {
+              "label": "B",
+              "markdown": "2"
+            },
+            {
+              "label": "C",
+              "markdown": "4"
+            },
+            {
+              "label": "D",
+              "markdown": "6"
+            }
+          ],
+          "answer": "C",
+          "explanation": "“中”占三个字节，ASCII 字母 A 占一个字节。",
+          "context": null
+        },
+        {
+          "id": "ch10-q2",
+          "chapter": 10,
+          "number": 2,
+          "prompt": "需要逐字节检查 PNG 文件头，应采用哪种打开方式？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`open(path, \"rb\")`"
+            },
+            {
+              "label": "B",
+              "markdown": "`open(path, \"rt\")`"
+            },
+            {
+              "label": "C",
+              "markdown": "`open(path, \"w\")`"
+            },
+            {
+              "label": "D",
+              "markdown": "`open(path, \"r\", encoding=\"utf-8\")`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "rb 返回原始字节，可以直接与格式规定的签名字节比较。",
+          "context": null
+        },
+        {
+          "id": "ch10-q3",
+          "chapter": 10,
+          "number": 3,
+          "prompt": "在没有切换工作目录的情况下，从 /work 启动 Python 并运行 /src/app.py。程序打开相对路径 data.txt 时，首先按哪个位置解析？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "/src/data.txt"
+            },
+            {
+              "label": "B",
+              "markdown": "/data.txt"
+            },
+            {
+              "label": "C",
+              "markdown": "Python 安装目录中的 data.txt"
+            },
+            {
+              "label": "D",
+              "markdown": "/work/data.txt"
+            }
+          ],
+          "answer": "D",
+          "explanation": "相对路径从进程的当前工作目录解析，此题给定为 /work。",
+          "context": null
+        },
+        {
+          "id": "ch10-q4",
+          "chapter": 10,
+          "number": 4,
+          "prompt": "要求仅在文件尚不存在时才新建，若重名则报错。应该选择哪种基本模式？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "w"
+            },
+            {
+              "label": "B",
+              "markdown": "x"
+            },
+            {
+              "label": "C",
+              "markdown": "a"
+            },
+            {
+              "label": "D",
+              "markdown": "r"
+            }
+          ],
+          "answer": "B",
+          "explanation": "x 执行排他创建，已有同名文件会触发 FileExistsError。",
+          "context": null
+        },
+        {
+          "id": "ch10-q5",
+          "chapter": 10,
+          "number": 5,
+          "prompt": "日志文件已有甲和乙两行，要求下一条记录接在末尾。应采用哪种基本模式？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "r"
+            },
+            {
+              "label": "B",
+              "markdown": "w"
+            },
+            {
+              "label": "C",
+              "markdown": "x"
+            },
+            {
+              "label": "D",
+              "markdown": "a"
+            }
+          ],
+          "answer": "D",
+          "explanation": "a 保留已有数据并追加。w 会在打开已有文件时清空内容。",
+          "context": null
+        },
+        {
+          "id": "ch10-q6",
+          "chapter": 10,
+          "number": 6,
+          "prompt": "使用 with open(...) as f，并且语句块正常执行完毕，此时 f.closed 通常是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`None`"
+            },
+            {
+              "label": "B",
+              "markdown": "`False`"
+            },
+            {
+              "label": "C",
+              "markdown": "`True`"
+            },
+            {
+              "label": "D",
+              "markdown": "文件中的最后一个字符"
+            }
+          ],
+          "answer": "C",
+          "explanation": "退出上下文时文件对象会关闭，closed 属性变为 True。",
+          "context": null
+        },
+        {
+          "id": "ch10-q7",
+          "chapter": 10,
+          "number": 7,
+          "prompt": "文本内容为三个字符 ABC。先调用 f.read(2)，再调用 f.read()，第二次返回什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`'C'`"
+            },
+            {
+              "label": "B",
+              "markdown": "`'ABC'`"
+            },
+            {
+              "label": "C",
+              "markdown": "`'AB'`"
+            },
+            {
+              "label": "D",
+              "markdown": "`''`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "第一次从开头消耗 A 和 B，后续读取从 C 的位置开始。",
+          "context": null
+        },
+        {
+          "id": "ch10-q8",
+          "chapter": 10,
+          "number": 8,
+          "prompt": "以文本模式读取一个只包含换行符的空行，f.readline() 返回什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`None`"
+            },
+            {
+              "label": "B",
+              "markdown": "`'\\n'`"
+            },
+            {
+              "label": "C",
+              "markdown": "`[]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`''`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "该行仍有一个换行字符。只有已经到达文件末尾时，正长度的 readline 才返回空字符串。",
+          "context": null
+        },
+        {
+          "id": "ch10-q9",
+          "chapter": 10,
+          "number": 9,
+          "prompt": "大文件要求逐行处理，并尽量避免把全部行一次装入内存，哪种写法最直接？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`for line in f.readlines():`"
+            },
+            {
+              "label": "B",
+              "markdown": "`for line in list(f):`"
+            },
+            {
+              "label": "C",
+              "markdown": "`for line in f:`"
+            },
+            {
+              "label": "D",
+              "markdown": "`for line in f.read():`"
+            }
+          ],
+          "answer": "C",
+          "explanation": "文件对象可以逐行迭代。readlines 和 list 会收集剩余各行，直接遍历 read 的字符串则逐字符取值。",
+          "context": null
+        },
+        {
+          "id": "ch10-q10",
+          "chapter": 10,
+          "number": 10,
+          "prompt": "对一个刚以 w 模式打开的文本文件调用 f.writelines([\"甲\", \"乙\"]) 并关闭，读回的内容是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`'甲乙'`"
+            },
+            {
+              "label": "B",
+              "markdown": "`'甲 乙'`"
+            },
+            {
+              "label": "C",
+              "markdown": "`'甲\\n乙'`"
+            },
+            {
+              "label": "D",
+              "markdown": "`['甲', '乙']`"
+            }
+          ],
+          "answer": "A",
+          "explanation": "writelines 依次写入两个字符串，分隔符和换行符都需要调用者提供。",
+          "context": null
+        },
+        {
+          "id": "ch10-q11",
+          "chapter": 10,
+          "number": 11,
+          "prompt": "在 a+ 模式下刚写完新记录，希望从头读完整内容，应先做什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "再执行一次 write"
+            },
+            {
+              "label": "B",
+              "markdown": "改用 rb 重新编码"
+            },
+            {
+              "label": "C",
+              "markdown": "调用 clear"
+            },
+            {
+              "label": "D",
+              "markdown": "`f.seek(0)`"
+            }
+          ],
+          "answer": "D",
+          "explanation": "seek(0) 将读写位置移回文件开头，此后 read 能取得完整内容。",
+          "context": null
+        },
+        {
+          "id": "ch10-q12",
+          "chapter": 10,
+          "number": 12,
+          "prompt": "下列哪种任务最需要用列表而非集合来保存一维数据？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "统计不同城市的种数"
+            },
+            {
+              "label": "B",
+              "markdown": "依次记录每站的站名，包括重复经过的站点"
+            },
+            {
+              "label": "C",
+              "markdown": "判断某站是否出现过"
+            },
+            {
+              "label": "D",
+              "markdown": "求两条线路共有的站名集合"
+            }
+          ],
+          "answer": "B",
+          "explanation": "行程需要保留先后次序及重复站点，两者都由列表保留。",
+          "context": null
+        },
+        {
+          "id": "ch10-q13",
+          "chapter": 10,
+          "number": 13,
+          "prompt": "若一项字段本身可能是“甲$乙”，用美元符号直接 join 和 split 会有什么问题？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "拆分时可能把一个字段错分成两个"
+            },
+            {
+              "label": "B",
+              "markdown": "join 总会删除美元符号"
+            },
+            {
+              "label": "C",
+              "markdown": "文件必然无法用 UTF-8 打开"
+            },
+            {
+              "label": "D",
+              "markdown": "split 会抛出类型异常"
+            }
+          ],
+          "answer": "A",
+          "explanation": "数据中的美元符号与字段分隔符相同。没有转义或引号约定时，读取者无法区分两者。",
+          "context": null
+        },
+        {
+          "id": "ch10-q14",
+          "chapter": 10,
+          "number": 14,
+          "prompt": "按行存放的表格 table 中，第 0 行是表头。哪种写法取得第二条数据记录的第一列？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`table[1][2]`"
+            },
+            {
+              "label": "B",
+              "markdown": "`table[0][2]`"
+            },
+            {
+              "label": "C",
+              "markdown": "`table[2][0]`"
+            },
+            {
+              "label": "D",
+              "markdown": "`table[2][1]`"
+            }
+          ],
+          "answer": "C",
+          "explanation": "第一条记录在第 1 行，第二条在第 2 行，第一列下标是 0。",
+          "context": null
+        },
+        {
+          "id": "ch10-q15",
+          "chapter": 10,
+          "number": 15,
+          "prompt": "同一组城市和指标，每个月都记录一张表。把这些表叠在一起，增加了什么维度？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "城市名长度"
+            },
+            {
+              "label": "B",
+              "markdown": "时间"
+            },
+            {
+              "label": "C",
+              "markdown": "编码"
+            },
+            {
+              "label": "D",
+              "markdown": "文件扩展名"
+            }
+          ],
+          "answer": "B",
+          "explanation": "原表由城市和指标定位一个数，再加入月份，就能区分不同时间的同一指标。",
+          "context": null
+        },
+        {
+          "id": "ch10-q16",
+          "chapter": 10,
+          "number": 16,
+          "prompt": "一行 CSV 为 广州,,96.4，用 csv.reader 默认设置读取时，第二个字段是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "数值 0"
+            },
+            {
+              "label": "B",
+              "markdown": "`None`"
+            },
+            {
+              "label": "C",
+              "markdown": "字符串“96.4”"
+            },
+            {
+              "label": "D",
+              "markdown": "空字符串"
+            }
+          ],
+          "answer": "D",
+          "explanation": "两个逗号之间仍有一个字段，其文本长度为零。读入时不会自动补零。",
+          "context": null
+        },
+        {
+          "id": "ch10-q17",
+          "chapter": 10,
+          "number": 17,
+          "prompt": "合法 CSV 的一个字段是带引号的 \"甲,乙\"。用 line.split(\",\") 读取这行有什么风险？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "可能把字段内的逗号也当成列边界"
+            },
+            {
+              "label": "B",
+              "markdown": "所有中文都被删除"
+            },
+            {
+              "label": "C",
+              "markdown": "自动把数字转成浮点数"
+            },
+            {
+              "label": "D",
+              "markdown": "会自动识别成元组"
+            }
+          ],
+          "answer": "A",
+          "explanation": "普通字符串拆分没有 CSV 的引号状态，csv.reader 能区分被引号保护的逗号。",
+          "context": null
+        },
+        {
+          "id": "ch10-q18",
+          "chapter": 10,
+          "number": 18,
+          "prompt": "CSV 单元格内容是 99.9。用 csv.reader 默认读入后，怎样与数值 100 比大小？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "取字符串长度再比较"
+            },
+            {
+              "label": "B",
+              "markdown": "直接将字段与整数比较"
+            },
+            {
+              "label": "C",
+              "markdown": "用 join 连接两者"
+            },
+            {
+              "label": "D",
+              "markdown": "先用 float 把字段转为数值"
+            }
+          ],
+          "answer": "D",
+          "explanation": "默认读到字符串。float(\"99.9\") 得到数值，能够按数量大小与 100 比较。",
+          "context": null
+        },
+        {
+          "id": "ch10-q19",
+          "chapter": 10,
+          "number": 19,
+          "prompt": "制作中文词云时，为什么先对正文执行 jieba.lcut 再用空格连接？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "为文章自动编页码"
+            },
+            {
+              "label": "B",
+              "markdown": "把词语边界提供给后续的词云生成步骤"
+            },
+            {
+              "label": "C",
+              "markdown": "将 UTF-8 转换成图片格式"
+            },
+            {
+              "label": "D",
+              "markdown": "把所有词变成相同频次"
+            }
+          ],
+          "answer": "B",
+          "explanation": "中文词之间通常没有空格，先分词再连接可以显式区分相邻词。",
+          "context": null
+        },
+        {
+          "id": "ch10-q20",
+          "chapter": 10,
+          "number": 20,
+          "prompt": "比较同一文本的两幅词云，要观察“去掉单字词”的影响，最合适的实验是什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "同时更换文本和字体"
+            },
+            {
+              "label": "B",
+              "markdown": "只改变随机种子"
+            },
+            {
+              "label": "C",
+              "markdown": "保持原文和主要绘图参数一致，只修改词长筛选条件"
+            },
+            {
+              "label": "D",
+              "markdown": "把一幅图改成散点图"
+            }
+          ],
+          "answer": "C",
+          "explanation": "控制其他条件后，更容易将词频和画面的变化与过滤规则联系起来。",
+          "context": null
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Python程序设计方法",
+      "description": "自顶向下分解问题，自底向上测试与组装",
+      "color": "#7750a0",
+      "source": "第11章_Python程序设计方法.md",
+      "sections": [
+        {
+          "id": "intro",
+          "title": "开始这一章",
+          "markdown": "给你一份“姓名,成绩”记录，要求输出及格人数占比。先写哪一行代码？如果文件只有表头，程序应该显示什么？这些问题分别关系到功能目标、模块分工和结果验证。本章用同一个小任务串起课件讲到的 Python 之禅、自顶向下分解和自底向上测试。"
+        },
+        {
+          "id": "s1",
+          "title": "1. 从使用者的需求确定功能",
+          "markdown": "“统计成绩”还不能直接用于验收。先写清输入、输出和判断规则：输入是一份 UTF-8 CSV，有表头“姓名,成绩”，每条记录的成绩是 0 到 100 的整数；60 分及以上为及格；输出及格人数、总人数与百分比；空表输出“暂无成绩”。本例约定输入数据符合格式。\n\n| 输入成绩 | 期望输出 | 检查的问题 |\n| --- | --- | --- |\n| 59、60、81 | 2/3，66.7% | 边界 60 分计入及格 |\n| 59 | 0/1，0.0% | 有成绩但无人及格 |\n| 空表 | 暂无成绩 | 没有可用的分母 |\n\n功能目标规定了使用者能看到的结果。除此以外，程序设计还要考虑怎样分步骤实现，以及代码是否清楚地表达了这些步骤。例如，把及格线写成有意义的参数，可以让读者看出比较式中数字的用途。"
+        },
+        {
+          "id": "s2",
+          "title": "2. Python 之禅与代码表达",
+          "markdown": "在 Python 中执行 `import this` 可以阅读 Tim Peters 写的 *The Zen of Python*。课件选取了优美、明了、简洁、扁平等原则。下面的计数函数同时表达了输入、及格线和返回值。\n\n```python\ndef count_passes(scores, pass_mark=60):\n    passed = 0\n    for score in scores:\n        if score >= pass_mark:\n            passed += 1\n    return passed\n\nprint(count_passes([59, 60, 81]))\nprint(count_passes([59, 60, 81], pass_mark=80))\n```\n\n两行分别输出 2 和 1。`pass_mark` 把及格线写在函数接口上，调用者可以看见和修改它。循环中只有一次比较，每个成绩对计数的影响都能逐步追踪。这里的“明了”可以具体检验：给定 60 分，读者能从 `>=` 直接判断它会不会被计入。"
+        },
+        {
+          "id": "s3",
+          "title": "3. 自顶向下分解问题",
+          "markdown": "先用一句话写出总任务：“读取成绩，统计及格人数，生成摘要。”再为每一步约定输入和输出。这样可以在文件读取尚未完成时，先推敲统计规则。\n\n| 子任务 | 接收什么 | 交给下一步什么 |\n| --- | --- | --- |\n| 读取记录 | CSV 文件路径 | 整数成绩列表 |\n| 统计结果 | 成绩列表 | 二元组（及格数，总数） |\n| 生成摘要 | 及格数、总数 | 可显示的字符串 |\n\n若“读取记录”仍难以直接实现，就继续拆成打开文件、跳过表头、转换成绩字段。到每一步都能用已知操作完成时即可停止。下面单独实现“生成摘要”，用元组解包把统计结果传给它。\n\n```python\ndef format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\nfor result in [(2, 3), (0, 1), (0, 0)]:\n    print(format_summary(*result))\n```\n\n`format_summary(*result)` 将二元组的两个值依次传入函数。`.1%` 自动把比例显示为含一位小数的百分数。先处理空表并返回，后面的除法只在总数大于零时执行。"
+        },
+        {
+          "id": "s4",
+          "title": "4. 自底向上测试与组装",
+          "markdown": "沿着分解时的相反方向，先给小函数已知输入，核对输出，再连接上下游。下例从普通、边界和空输入开始检查统计函数。\n\n```python\ndef summarize(scores):\n    passed = sum(1 for score in scores if score >= 60)\n    return passed, len(scores)\n\nassert summarize([80, 40, 90]) == (2, 3)\nassert summarize([59, 60]) == (1, 2)\nassert summarize([]) == (0, 0)\nprint(\"三组统计用例通过\")\n```\n\n把 `>=` 改成 `>`，第二条断言就会失败。这条用例能发现门槛处的错误，而第一条用例的成绩都避开了 60 分。定位问题后可以恢复示例继续实验。\n\n下面将三个步骤接在一起，读取文件区中的真实 CSV 格式样例。课件所说的“组装”在这里有一个具体检查点：读取函数交给统计函数的是整数列表，统计函数交给摘要函数的是两个整数。\n\n```python\nimport csv\n\ndef read_scores(path):\n    with open(path, encoding=\"utf-8\", newline=\"\") as f:\n        return [int(row[\"成绩\"]) for row in csv.DictReader(f)]\n\ndef summarize(scores):\n    return sum(1 for score in scores if score >= 60), len(scores)\n\ndef format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\ndef report(path):\n    scores = read_scores(path)\n    return format_summary(*summarize(scores))\n\nprint(report(\"成绩.csv\"))\nprint(report(\"空表.csv\"))\n```\n\n运行后应依次看到 `2/3，66.7%` 和 `暂无成绩`。这次同时检查了表头解析、字符串到整数的转换、模块之间传值，以及最终展示格式。若整条流程输出不符，可以先查看 `read_scores` 的结果，再逐步核对统计和显示两个环节。"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ch11-q1",
+          "chapter": 11,
+          "number": 1,
+          "prompt": "用户说“给我统计成绩”。为了能验收功能，最应先补充哪项信息？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "网页的背景色"
+            },
+            {
+              "label": "B",
+              "markdown": "输入字段、及格规则和期望输出"
+            },
+            {
+              "label": "C",
+              "markdown": "代码行数上限"
+            },
+            {
+              "label": "D",
+              "markdown": "使用哪个编辑器"
+            }
+          ],
+          "answer": "B",
+          "explanation": "明确输入、计算规则和输出，才能为同一输入写出可核对的结果。",
+          "context": null
+        },
+        {
+          "id": "ch11-q2",
+          "chapter": 11,
+          "number": 2,
+          "prompt": "及格线是 60 分且包含 60，成绩为 59、60、81。及格数和总数是多少？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "1 和 3"
+            },
+            {
+              "label": "B",
+              "markdown": "2 和 2"
+            },
+            {
+              "label": "C",
+              "markdown": "3 和 3"
+            },
+            {
+              "label": "D",
+              "markdown": "2 和 3"
+            }
+          ],
+          "answer": "D",
+          "explanation": "60 和 81 都达到门槛，三条记录均计入总数。",
+          "context": null
+        },
+        {
+          "id": "ch11-q3",
+          "chapter": 11,
+          "number": 3,
+          "prompt": "当输入只有 CSV 表头时，需求约定显示“暂无成绩”。哪项实现符合要求？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "在除法前判断 total 是否为 0 并返回提示"
+            },
+            {
+              "label": "B",
+              "markdown": "将空输入算作 100%"
+            },
+            {
+              "label": "C",
+              "markdown": "输出 0/0 后继续相除"
+            },
+            {
+              "label": "D",
+              "markdown": "跳过这一情况，永不测试"
+            }
+          ],
+          "answer": "A",
+          "explanation": "应在用总数作分母之前处理空表，以得到明确规定的结果。",
+          "context": null
+        },
+        {
+          "id": "ch11-q4",
+          "chapter": 11,
+          "number": 4,
+          "prompt": "哪句最能说明课件中程序设计的“方法性”？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "所有程序都必须有图形界面"
+            },
+            {
+              "label": "B",
+              "markdown": "每个函数必须恰好十行"
+            },
+            {
+              "label": "C",
+              "markdown": "可将任务逐层分解，并逐步验证模块"
+            },
+            {
+              "label": "D",
+              "markdown": "必须统一使用英文提示"
+            }
+          ],
+          "answer": "C",
+          "explanation": "方法性体现在怎样组织求解和验证的步骤，分解与组装都是可复用的方法。",
+          "context": null
+        },
+        {
+          "id": "ch11-q5",
+          "chapter": 11,
+          "number": 5,
+          "prompt": "要在 Python 解释器中查看 Tim Peters 写的 Python 之禅，可以执行什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`import that`"
+            },
+            {
+              "label": "B",
+              "markdown": "`import this`"
+            },
+            {
+              "label": "C",
+              "markdown": "`import zen_of_java`"
+            },
+            {
+              "label": "D",
+              "markdown": "`print(zen)`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "标准库模块 this 在首次导入时会显示 The Zen of Python。",
+          "context": null
+        },
+        {
+          "id": "ch11-q6",
+          "chapter": 11,
+          "number": 6,
+          "prompt": "对同一项统计任务，哪个函数接口更能让调用者看懂并修改及格线？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`f(x, y)`"
+            },
+            {
+              "label": "B",
+              "markdown": "`run()` 并从别处猜测阈值"
+            },
+            {
+              "label": "C",
+              "markdown": "`count_passes(scores, pass_mark=60)`"
+            },
+            {
+              "label": "D",
+              "markdown": "`calculate(data)` 且阈值藏在深层循环中"
+            }
+          ],
+          "answer": "C",
+          "explanation": "参数名揭示输入和门槛的作用，默认值也写在接口上。",
+          "context": null
+        },
+        {
+          "id": "ch11-q7",
+          "chapter": 11,
+          "number": 7,
+          "prompt": "下面哪种修改最符合“扁平胜于嵌套”且保持空表处理规则？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "先判断空表并返回，再处理非空数据"
+            },
+            {
+              "label": "B",
+              "markdown": "删除所有条件判断"
+            },
+            {
+              "label": "C",
+              "markdown": "把所有代码写在一行"
+            },
+            {
+              "label": "D",
+              "markdown": "对每条成绩都嵌套判断总人数是否为零"
+            }
+          ],
+          "answer": "A",
+          "explanation": "提前处理空表使一般路径减少一层嵌套，同时仍返回规定的提示。",
+          "context": null
+        },
+        {
+          "id": "ch11-q8",
+          "chapter": 11,
+          "number": 8,
+          "prompt": "设计成绩报告时，哪一组步骤属于自顶向下分解的第一层？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "先挑一个变量名，再调整缩进"
+            },
+            {
+              "label": "B",
+              "markdown": "先给每行加注释"
+            },
+            {
+              "label": "C",
+              "markdown": "先优化字符串拼接速度"
+            },
+            {
+              "label": "D",
+              "markdown": "读取成绩、统计人数、生成摘要"
+            }
+          ],
+          "answer": "D",
+          "explanation": "三项子任务共同实现总功能，并且可以继续细分。",
+          "context": null
+        },
+        {
+          "id": "ch11-q9",
+          "chapter": 11,
+          "number": 9,
+          "prompt": "读文件模块尚未完成，但要先验证统计函数。哪种做法最直接？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "等整个系统上线"
+            },
+            {
+              "label": "B",
+              "markdown": "先修改文件扩展名"
+            },
+            {
+              "label": "C",
+              "markdown": "构造整数列表直接传给统计函数"
+            },
+            {
+              "label": "D",
+              "markdown": "用空字符串替代任何文件"
+            }
+          ],
+          "answer": "C",
+          "explanation": "统计模块的输入约定是整数列表，手工提供小样本即可独立核对结果。",
+          "context": null
+        },
+        {
+          "id": "ch11-q10",
+          "chapter": 11,
+          "number": 10,
+          "prompt": "哪项最适合作为“读取成绩”模块交付给“统计结果”模块的输出？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "整数成绩列表"
+            },
+            {
+              "label": "B",
+              "markdown": "带百分号的整段摘要"
+            },
+            {
+              "label": "C",
+              "markdown": "已关闭的文件对象"
+            },
+            {
+              "label": "D",
+              "markdown": "成绩列的列名"
+            }
+          ],
+          "answer": "A",
+          "explanation": "统计函数需要逐个比较分数，读取阶段可以完成 CSV 解析和数值转换。",
+          "context": null
+        },
+        {
+          "id": "ch11-q11",
+          "chapter": 11,
+          "number": 11,
+          "prompt": "“生成摘要”接收 (passed, total)。哪组测试能区分“有效成绩全不及格”和“没有成绩”？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "(1, 2) 与 (2, 4)"
+            },
+            {
+              "label": "B",
+              "markdown": "(1, 1) 与 (2, 2)"
+            },
+            {
+              "label": "C",
+              "markdown": "(2, 3) 与 (3, 4)"
+            },
+            {
+              "label": "D",
+              "markdown": "(0, 1) 与 (0, 0)"
+            }
+          ],
+          "answer": "D",
+          "explanation": "前者分母非零，应显示 0.0%；后者分母为零，应显示暂无成绩。",
+          "context": null
+        },
+        {
+          "id": "ch11-q12",
+          "chapter": 11,
+          "number": 12,
+          "prompt": "对已保存的 result = (2, 3)，怎样将两个元素分别传给 format_summary(passed, total)？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "`format_summary(result)`"
+            },
+            {
+              "label": "B",
+              "markdown": "`format_summary(*result)`"
+            },
+            {
+              "label": "C",
+              "markdown": "`format_summary(len(result))`"
+            },
+            {
+              "label": "D",
+              "markdown": "`format_summary(result[0])`"
+            }
+          ],
+          "answer": "B",
+          "explanation": "星号按顺序展开元组，对应传入 2 和 3。",
+          "context": null
+        },
+        {
+          "id": "ch11-q13",
+          "chapter": 11,
+          "number": 13,
+          "prompt": "如果 count_passes 把 >= 误写成 >，哪一个单元素测试最能直接发现问题？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "[60]"
+            },
+            {
+              "label": "B",
+              "markdown": "[59]"
+            },
+            {
+              "label": "C",
+              "markdown": "[61]"
+            },
+            {
+              "label": "D",
+              "markdown": "[0]"
+            }
+          ],
+          "answer": "A",
+          "explanation": "分数恰好等于门槛时，两个比较运算给出不同结果。其他三个输入不能区分它们。",
+          "context": null
+        },
+        {
+          "id": "ch11-q14",
+          "chapter": 11,
+          "number": 14,
+          "prompt": "已验证 summarize([]) == (0, 0)。据此能直接确认哪一件事？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "CSV 文件的编码必然正确"
+            },
+            {
+              "label": "B",
+              "markdown": "所有可能的输入都正确"
+            },
+            {
+              "label": "C",
+              "markdown": "统计函数对该空列表产生了期望值"
+            },
+            {
+              "label": "D",
+              "markdown": "整站每条路由都可用"
+            }
+          ],
+          "answer": "C",
+          "explanation": "这条断言只比较一个具体输入的实际结果和预期结果，其他模块与情况仍需分别检查。",
+          "context": null
+        },
+        {
+          "id": "ch11-q15",
+          "chapter": 11,
+          "number": 15,
+          "prompt": "下面哪一步体现自底向上组装？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "只写需求说明"
+            },
+            {
+              "label": "B",
+              "markdown": "先验证读取与统计函数，再将两者相连并测试"
+            },
+            {
+              "label": "C",
+              "markdown": "把流程图一直细分到单次比较"
+            },
+            {
+              "label": "D",
+              "markdown": "先写总任务名称"
+            }
+          ],
+          "answer": "B",
+          "explanation": "组装从已有小模块出发，接好接口后检查它们协作时的行为。",
+          "context": null
+        },
+        {
+          "id": "ch11-q16",
+          "chapter": 11,
+          "number": 16,
+          "prompt": "两个模块各自通过测试，组装后却在成绩比较处报 TypeError。首先该查什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "编辑器配色"
+            },
+            {
+              "label": "B",
+              "markdown": "函数名的字母个数"
+            },
+            {
+              "label": "C",
+              "markdown": "CSV 文件大小是否为偶数"
+            },
+            {
+              "label": "D",
+              "markdown": "读取模块输出的元素是否真是整数"
+            }
+          ],
+          "answer": "D",
+          "explanation": "若上游交出数值字符串，下游与整数门槛比较就会出错，应核对模块接口。",
+          "context": null
+        },
+        {
+          "id": "ch11-q17",
+          "chapter": 11,
+          "number": 17,
+          "prompt": "及格线改为 70，输出格式仍相同。按本章三个模块的分工，最直接需要修改哪一项规则？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "CSV 表头的拼写"
+            },
+            {
+              "label": "B",
+              "markdown": "百分比的小数位数"
+            },
+            {
+              "label": "C",
+              "markdown": "统计模块的及格判断"
+            },
+            {
+              "label": "D",
+              "markdown": "文件打开时的编码"
+            }
+          ],
+          "answer": "C",
+          "explanation": "门槛决定哪些记录被计入及格数，属于统计规则。",
+          "context": null
+        },
+        {
+          "id": "ch11-q18",
+          "chapter": 11,
+          "number": 18,
+          "prompt": "测试整份报告时，哪一项最能覆盖从输入到展示的完整过程？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "给定小 CSV，核对读入到最终摘要的整条输出"
+            },
+            {
+              "label": "B",
+              "markdown": "只打印函数名"
+            },
+            {
+              "label": "C",
+              "markdown": "只检查文件存在"
+            },
+            {
+              "label": "D",
+              "markdown": "只调用百分比格式化表达式"
+            }
+          ],
+          "answer": "A",
+          "explanation": "小文件能同时检验表头、字段转换、统计逻辑与显示格式。",
+          "context": null
+        },
+        {
+          "id": "ch11-q19",
+          "chapter": 11,
+          "number": 19,
+          "prompt": "使用 f\"{passed / total:.1%}\"，当 passed 为 1、total 为 4 时会得到什么？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "0.2"
+            },
+            {
+              "label": "B",
+              "markdown": "25"
+            },
+            {
+              "label": "C",
+              "markdown": "0.25%"
+            },
+            {
+              "label": "D",
+              "markdown": "25.0%"
+            }
+          ],
+          "answer": "D",
+          "explanation": "百分比格式将比例乘以 100，保留一位小数并附加百分号。",
+          "context": null
+        },
+        {
+          "id": "ch11-q20",
+          "chapter": 11,
+          "number": 20,
+          "prompt": "若最终摘要人数错误，怎样利用已拆分的模块缩小问题范围？",
+          "options": [
+            {
+              "label": "A",
+              "markdown": "同时重写三个模块"
+            },
+            {
+              "label": "B",
+              "markdown": "先核对读出的列表，再核对统计二元组，最后核对显示字符串"
+            },
+            {
+              "label": "C",
+              "markdown": "先删除所有断言"
+            },
+            {
+              "label": "D",
+              "markdown": "把所有步骤合成一行"
+            }
+          ],
+          "answer": "B",
+          "explanation": "逐层对比约定的输入和输出，能找到最早偏离期望的步骤。",
+          "context": null
+        }
+      ]
     }
   ],
   "examples": [
@@ -7956,6 +9123,177 @@
       "packages": [
         "jieba"
       ],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch10-6c654b1291c7",
+      "chapter": 10,
+      "section": "s1",
+      "title": "1. 同一份文件的两种读法",
+      "original": "with open(\"问候.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\nwith open(\"问候.txt\", \"rb\") as f:\n    raw = f.read()\n\nprint(text, len(text))\nprint(raw.hex(\" \"), len(raw))\nprint(raw.decode(\"utf-8\") == text)",
+      "code": "with open(\"问候.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\nwith open(\"问候.txt\", \"rb\") as f:\n    raw = f.read()\n\nprint(text, len(text))\nprint(raw.hex(\" \"), len(raw))\nprint(raw.decode(\"utf-8\") == text)",
+      "input": "",
+      "files": {
+        "问候.txt": "中国!"
+      },
+      "expectedError": "",
+      "packages": [],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch10-2098199579ea",
+      "chapter": 10,
+      "section": "s2",
+      "title": "2. 路径、打开模式和关闭",
+      "original": "with open(\"记录.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"第一条\\n\")\nwith open(\"记录.txt\", \"a+\", encoding=\"utf-8\") as f:\n    f.write(\"第二条\\n\")\n    f.seek(0)\n    print(f.read(), end=\"\")\nprint(f.closed)",
+      "code": "with open(\"记录.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"第一条\\n\")\nwith open(\"记录.txt\", \"a+\", encoding=\"utf-8\") as f:\n    f.write(\"第二条\\n\")\n    f.seek(0)\n    print(f.read(), end=\"\")\nprint(f.closed)",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch10-5fc520eaa56d",
+      "chapter": 10,
+      "section": "s3",
+      "title": "3. 读一段、读一行或遍历全文",
+      "original": "with open(\"观察.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read(2)))\n    print(repr(f.readline()))\n    print(f.readlines())\n    print(repr(f.read()))",
+      "code": "with open(\"观察.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read(2)))\n    print(repr(f.readline()))\n    print(f.readlines())\n    print(repr(f.read()))",
+      "input": "",
+      "files": {
+        "观察.txt": "春雨\n\n秋风\n"
+      },
+      "expectedError": "",
+      "packages": [],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch10-2792adbc05d6",
+      "chapter": 10,
+      "section": "s3",
+      "title": "3. 读一段、读一行或遍历全文",
+      "original": "with open(\"观察.txt\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, start=1):\n        print(number, repr(line))\n\nwith open(\"观察.txt\", encoding=\"utf-8\") as f:\n    block = f.read(2)\n    while block:\n        print(repr(block))\n        block = f.read(2)",
+      "code": "with open(\"观察.txt\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, start=1):\n        print(number, repr(line))\n\nwith open(\"观察.txt\", encoding=\"utf-8\") as f:\n    block = f.read(2)\n    while block:\n        print(repr(block))\n        block = f.read(2)",
+      "input": "",
+      "files": {
+        "观察.txt": "春雨\n\n秋风\n"
+      },
+      "expectedError": "",
+      "packages": [],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch10-032757d3e819",
+      "chapter": 10,
+      "section": "s4",
+      "title": "4. 写入字符串与多行记录",
+      "original": "cities = [\"北京\", \"广州\"]\nwith open(\"城市.txt\", \"w\", encoding=\"utf-8\") as f:\n    print(f.write(\"城市\\n\"))\n    f.writelines(city + \"\\n\" for city in cities)\nwith open(\"城市.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))",
+      "code": "cities = [\"北京\", \"广州\"]\nwith open(\"城市.txt\", \"w\", encoding=\"utf-8\") as f:\n    print(f.write(\"城市\\n\"))\n    f.writelines(city + \"\\n\" for city in cities)\nwith open(\"城市.txt\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch10-56643e96e325",
+      "chapter": 10,
+      "section": "s5",
+      "title": "5. 实例：2023 年中央一号文件词云",
+      "original": "import jieba\nimport matplotlib.pyplot as plt\nfrom wordcloud import WordCloud\n\nwith open(\"中央一号文件2023.txt\", encoding=\"utf-8\") as f:\n    words = jieba.lcut(f.read())\n\nmin_length = 2\nterms = [w for w in words if len(w) >= min_length and w.isalnum()]\ncloud = WordCloud(width=1000, height=700, background_color=\"white\",\n                  font_path=\"wordcloud-zh.ttf\", collocations=False,\n                  random_state=7).generate(\" \".join(terms))\ncloud.to_file(\"中央一号文件词云.png\")\nprint(\"最高频词\", next(iter(cloud.words_)))\nplt.imshow(cloud.to_array())\nplt.axis(\"off\")\nplt.show()",
+      "code": "import jieba\nimport matplotlib.pyplot as plt\nfrom wordcloud import WordCloud\n\nwith open(\"中央一号文件2023.txt\", encoding=\"utf-8\") as f:\n    words = jieba.lcut(f.read())\n\nmin_length = 2\nterms = [w for w in words if len(w) >= min_length and w.isalnum()]\ncloud = WordCloud(width=1000, height=700, background_color=\"white\",\n                  font_path=\"wordcloud-zh.ttf\", collocations=False,\n                  random_state=7).generate(\" \".join(terms))\ncloud.to_file(\"中央一号文件词云.png\")\nprint(\"最高频词\", next(iter(cloud.words_)))\nplt.imshow(cloud.to_array())\nplt.axis(\"off\")\nplt.show()",
+      "input": "",
+      "files": {
+        "中央一号文件2023.txt": "党的二十大擘画了以中国式现代化全面推进中华民族伟大复兴的宏伟蓝图。全面建设社会主义现代化国家，最艰巨最繁重的任务仍然在农村。世界百年未有之大变局加速演进，我国发展进入战略机遇和风险挑战并存、不确定难预料因素增多的时期，守好“三农”基本盘至关重要、不容有失。党中央认为，必须坚持不懈把解决好“三农”问题作为全党工作重中之重，举全党全社会之力全面推进乡村振兴，加快农业农村现代化。强国必先强农，农强方能国强。要立足国情农情，体现中国特色，建设供给保障强、科技装备强、经营体系强、产业韧性强、竞争能力强的农业强国。\n做好2023年和今后一个时期“三农”工作，要坚持以习近平新时代中国特色社会主义思想为指导，全面贯彻落实党的二十大精神，深入贯彻落实习近平总书记关于“三农”工作的重要论述，坚持和加强党对“三农”工作的全面领导，坚持农业农村优先发展，坚持城乡融合发展，强化科技创新和制度创新，坚决守牢确保粮食安全、防止规模性返贫等底线，扎实推进乡村发展、乡村建设、乡村治理等重点工作，加快建设农业强国，建设宜居宜业和美乡村，为全面建设社会主义现代化国家开好局起好步打下坚实基础。\n一、抓紧抓好粮食和重要农产品稳产保供\n（一）全力抓好粮食生产。确保全国粮食产量保持在1.3万亿斤以上，各省（自治区、直辖市）都要稳住面积、主攻单产、力争多增产。全方位夯实粮食安全根基，强化藏粮于地、藏粮于技的物质基础，健全农民种粮挣钱得利、地方抓粮担责尽义的机制保障。实施新一轮千亿斤粮食产能提升行动。开展吨粮田创建。推动南方省份发展多熟制粮食生产，鼓励有条件的地方发展再生稻。支持开展小麦“一喷三防”。实施玉米单产提升工程。继续提高小麦最低收购价，合理确定稻谷最低收购价，稳定稻谷补贴，完善农资保供稳价应对机制。健全主产区利益补偿机制，增加产粮大县奖励资金规模。逐步扩大稻谷小麦玉米完全成本保险和种植收入保险实施范围。实施好优质粮食工程。鼓励发展粮食订单生产，实现优质优价。严防“割青毁粮”。严格省级党委和政府耕地保护和粮食安全责任制考核。推动出台粮食安全保障法。\n（二）加力扩种大豆油料。深入推进大豆和油料产能提升工程。扎实推进大豆玉米带状复合种植，支持东北、黄淮海地区开展粮豆轮作，稳步开发利用盐碱地种植大豆。完善玉米大豆生产者补贴，实施好大豆完全成本保险和种植收入保险试点。统筹油菜综合性扶持措施，推行稻油轮作，大力开发利用冬闲田种植油菜。支持木本油料发展，实施加快油茶产业发展三年行动，落实油茶扩种和低产低效林改造任务。深入实施饲用豆粕减量替代行动。\n（三）发展现代设施农业。实施设施农业现代化提升行动。加快发展水稻集中育秧中心和蔬菜集约化育苗中心。加快粮食烘干、农产品产地冷藏、冷链物流设施建设。集中连片推进老旧蔬菜设施改造提升。推进畜禽规模化养殖场和水产养殖池塘改造升级。在保护生态和不增加用水总量前提下，探索科学利用戈壁、沙漠等发展设施农业。鼓励地方对设施农业建设给予信贷贴息。\n（四）构建多元化食物供给体系。树立大食物观，加快构建粮经饲统筹、农林牧渔结合、植物动物微生物并举的多元化食物供给体系，分领域制定实施方案。建设优质节水高产稳产饲草料生产基地，加快苜蓿等草产业发展。大力发展青贮饲料，加快推进秸秆养畜。发展林下种养。深入推进草原畜牧业转型升级，合理利用草地资源，推进划区轮牧。科学划定限养区，发展大水面生态渔业。建设现代海洋牧场，发展深水网箱、养殖工船等深远海养殖。培育壮大食用菌和藻类产业。加大食品安全、农产品质量安全监管力度，健全追溯管理制度。\n（五）统筹做好粮食和重要农产品调控。加强粮食应急保障能力建设。强化储备和购销领域监管。落实生猪稳产保供省负总责，强化以能繁母猪为主的生猪产能调控。严格“菜篮子”市长负责制考核。完善棉花目标价格政策。继续实施糖料蔗良种良法技术推广补助政策。完善天然橡胶扶持政策。加强化肥等农资生产、储运调控。发挥农产品国际贸易作用，深入实施农产品进口多元化战略。深入开展粮食节约行动，推进全链条节约减损，健全常态化、长效化工作机制。提倡健康饮食。\n二、加强农业基础设施建设\n（六）加强耕地保护和用途管控。严格耕地占补平衡管理，实行部门联合开展补充耕地验收评定和“市县审核、省级复核、社会监督”机制，确保补充的耕地数量相等、质量相当、产能不降。严格控制耕地转为其他农用地。探索建立耕地种植用途管控机制，明确利用优先序，加强动态监测，有序开展试点。加大撂荒耕地利用力度。做好第三次全国土壤普查工作。\n（七）加强高标准农田建设。完成高标准农田新建和改造提升年度任务，重点补上土壤改良、农田灌排设施等短板，统筹推进高效节水灌溉，健全长效管护机制。制定逐步把永久基本农田全部建成高标准农田的实施方案。加强黑土地保护和坡耕地综合治理。严厉打击盗挖黑土、电捕蚯蚓等破坏土壤行为。强化干旱半干旱耕地、红黄壤耕地产能提升技术攻关，持续推动由主要治理盐碱地适应作物向更多选育耐盐碱植物适应盐碱地转变，做好盐碱地等耕地后备资源综合开发利用试点。\n（八）加强水利基础设施建设。扎实推进重大水利工程建设，加快构建国家水网骨干网络。加快大中型灌区建设和现代化改造。实施一批中小型水库及引调水、抗旱备用水源等工程建设。加强田间地头渠系与灌区骨干工程连接等农田水利设施建设。支持重点区域开展地下水超采综合治理，推进黄河流域农业深度节水控水。在干旱半干旱地区发展高效节水旱作农业。强化蓄滞洪区建设管理、中小河流治理、山洪灾害防治，加快实施中小水库除险加固和小型水库安全监测。深入推进农业水价综合改革。\n（九）强化农业防灾减灾能力建设。研究开展新一轮农业气候资源普查和农业气候区划工作。优化完善农业气象观测设施站网布局，分区域、分灾种发布农业气象灾害信息。加强旱涝灾害防御体系建设和农业生产防灾救灾保障。健全基层动植物疫病虫害监测预警网络。抓好非洲猪瘟等重大动物疫病常态化防控和重点人兽共患病源头防控。提升重点区域森林草原火灾综合防控水平。\n三、强化农业科技和装备支撑\n（十）推动农业关键核心技术攻关。坚持产业需求导向，构建梯次分明、分工协作、适度竞争的农业科技创新体系，加快前沿技术突破。支持农业领域国家实验室、全国重点实验室、制造业创新中心等平台建设，加强农业基础性长期性观测实验站（点）建设。完善农业科技领域基础研究稳定支持机制。\n（十一）深入实施种业振兴行动。完成全国农业种质资源普查。构建开放协作、共享应用的种质资源精准鉴定评价机制。全面实施生物育种重大项目，扎实推进国家育种联合攻关和畜禽遗传改良计划，加快培育高产高油大豆、短生育期油菜、耐盐碱作物等新品种。加快玉米大豆生物育种产业化步伐，有序扩大试点范围，规范种植管理。\n（十二）加快先进农机研发推广。加紧研发大型智能农机装备、丘陵山区适用小型机械和园艺机械。支持北斗智能监测终端及辅助驾驶系统集成应用。完善农机购置与应用补贴政策，探索与作业量挂钩的补贴办法，地方要履行法定支出责任。\n（十三）推进农业绿色发展。加快农业投入品减量增效技术推广应用，推进水肥一体化，建立健全秸秆、农膜、农药包装废弃物、畜禽粪污等农业废弃物收集利用处理体系。推进农业绿色发展先行区和观测试验基地建设。健全耕地休耕轮作制度。加强农用地土壤镉等重金属污染源头防治。强化受污染耕地安全利用和风险管控。建立农业生态环境保护监测制度。出台生态保护补偿条例。严格执行休禁渔期制度，实施好长江十年禁渔，巩固退捕渔民安置保障成果。持续开展母亲河复苏行动，科学实施农村河湖综合整治。加强黄土高原淤地坝建设改造。加大草原保护修复力度。巩固退耕还林还草成果，落实相关补助政策。严厉打击非法引入外来物种行为，实施重大危害入侵物种防控攻坚行动，加强“异宠”交易与放生规范管理。\n四、巩固拓展脱贫攻坚成果\n（十四）坚决守住不发生规模性返贫底线。压紧压实各级巩固拓展脱贫攻坚成果责任，确保不松劲、不跑偏。强化防止返贫动态监测。对有劳动能力、有意愿的监测户，落实开发式帮扶措施。健全分层分类的社会救助体系，做好兜底保障。巩固提升“三保障”和饮水安全保障成果。\n（十五）增强脱贫地区和脱贫群众内生发展动力。把增加脱贫群众收入作为根本要求，把促进脱贫县加快发展作为主攻方向，更加注重扶志扶智，聚焦产业就业，不断缩小收入差距、发展差距。中央财政衔接推进乡村振兴补助资金用于产业发展的比重力争提高到60%以上，重点支持补上技术、设施、营销等短板。鼓励脱贫地区有条件的农户发展庭院经济。深入开展多种形式的消费帮扶，持续推进消费帮扶示范城市和产地示范区创建，支持脱贫地区打造区域公用品牌。财政资金和帮扶资金支持的经营性帮扶项目要健全利益联结机制，带动农民增收。管好用好扶贫项目资产。深化东西部劳务协作，实施防止返贫就业攻坚行动，确保脱贫劳动力就业规模稳定在3000万人以上。持续运营好就业帮扶车间和其他产业帮扶项目。充分发挥乡村公益性岗位就业保障作用。深入开展“雨露计划+”就业促进行动。在国家乡村振兴重点帮扶县实施一批补短板促振兴重点项目，深入实施医疗、教育干部人才“组团式”帮扶，更好发挥驻村干部、科技特派员产业帮扶作用。深入开展巩固易地搬迁脱贫成果专项行动和搬迁群众就业帮扶专项行动。\n（十六）稳定完善帮扶政策。落实巩固拓展脱贫攻坚成果同乡村振兴有效衔接政策。开展国家乡村振兴重点帮扶县发展成效监测评价。保持脱贫地区信贷投放力度不减，扎实做好脱贫人口小额信贷工作。按照市场化原则加大对帮扶项目的金融支持。深化东西部协作，组织东部地区经济较发达县（市、区）与脱贫县开展携手促振兴行动，带动脱贫县更多承接和发展劳动密集型产业。持续做好中央单位定点帮扶，调整完善结对关系。深入推进“万企兴万村”行动。研究过渡期后农村低收入人口和欠发达地区常态化帮扶机制。\n五、推动乡村产业高质量发展\n（十七）做大做强农产品加工流通业。实施农产品加工业提升行动，支持家庭农场、农民合作社和中小微企业等发展农产品产地初加工，引导大型农业企业发展农产品精深加工。引导农产品加工企业向产地下沉、向园区集中，在粮食和重要农产品主产区统筹布局建设农产品加工产业园。完善农产品流通骨干网络，改造提升产地、集散地、销地批发市场，布局建设一批城郊大仓基地。支持建设产地冷链集配中心。统筹疫情防控和农产品市场供应，确保农产品物流畅通。\n（十八）加快发展现代乡村服务业。全面推进县域商业体系建设。加快完善县乡村电子商务和快递物流配送体系，建设县域集采集配中心，推动农村客货邮融合发展，大力发展共同配送、即时零售等新模式，推动冷链物流服务网络向乡村下沉。发展乡村餐饮购物、文化体育、旅游休闲、养老托幼、信息中介等生活服务。鼓励有条件的地区开展新能源汽车和绿色智能家电下乡。\n（十九）培育乡村新产业新业态。继续支持创建农业产业强镇、现代农业产业园、优势特色产业集群。支持国家农村产业融合发展示范园建设。深入推进农业现代化示范区建设。实施文化产业赋能乡村振兴计划。实施乡村休闲旅游精品工程，推动乡村民宿提质升级。深入实施“数商兴农”和“互联网+”农产品出村进城工程，鼓励发展农产品电商直采、定制生产等模式，建设农副产品直播电商基地。提升净菜、中央厨房等产业标准化和规范化水平。培育发展预制菜产业。\n（二十）培育壮大县域富民产业。完善县乡村产业空间布局，提升县城产业承载和配套服务功能，增强重点镇集聚功能。实施“一县一业”强县富民工程。引导劳动密集型产业向中西部地区、向县域梯度转移，支持大中城市在周边县域布局关联产业和配套企业。支持国家级高新区、经开区、农高区托管联办县域产业园区。\n六、拓宽农民增收致富渠道\n（二十一）促进农民就业增收。强化各项稳岗纾困政策落实，加大对中小微企业稳岗倾斜力度，稳定农民工就业。促进农民工职业技能提升。完善农民工工资支付监测预警机制。维护好超龄农民工就业权益。加快完善灵活就业人员权益保障制度。加强返乡入乡创业园、农村创业孵化实训基地等建设。在政府投资重点工程和农业农村基础设施建设项目中推广以工代赈，适当提高劳务报酬发放比例。\n（二十二）促进农业经营增效。深入开展新型农业经营主体提升行动，支持家庭农场组建农民合作社、合作社根据发展需要办企业，带动小农户合作经营、共同增收。实施农业社会化服务促进行动，大力发展代耕代种、代管代收、全程托管等社会化服务，鼓励区域性综合服务平台建设，促进农业节本增效、提质增效、营销增效。引导土地经营权有序流转，发展农业适度规模经营。总结地方“小田并大田”等经验，探索在农民自愿前提下，结合农田建设、土地整治逐步解决细碎化问题。完善社会资本投资农业农村指引，加强资本下乡引入、使用、退出的全过程监管。健全社会资本通过流转取得土地经营权的资格审查、项目审核和风险防范制度，切实保障农民利益。坚持为农服务和政事分开、社企分开，持续深化供销合作社综合改革。\n（二十三）赋予农民更加充分的财产权益。深化农村土地制度改革，扎实搞好确权，稳步推进赋权，有序实现活权，让农民更多分享改革红利。研究制定第二轮土地承包到期后再延长30年试点工作指导意见。稳慎推进农村宅基地制度改革试点，切实摸清底数，加快房地一体宅基地确权登记颁证，加强规范管理，妥善化解历史遗留问题，探索宅基地“三权分置”有效实现形式。深化农村集体经营性建设用地入市试点，探索建立兼顾国家、农村集体经济组织和农民利益的土地增值收益有效调节机制。保障进城落户农民合法土地权益，鼓励依法自愿有偿转让。巩固提升农村集体产权制度改革成果，构建产权关系明晰、治理架构科学、经营方式稳健、收益分配合理的运行机制，探索资源发包、物业出租、居间服务、资产参股等多样化途径发展新型农村集体经济。健全农村集体资产监管体系。保障妇女在农村集体经济组织中的合法权益。继续深化集体林权制度改革。深入推进农村综合改革试点示范。\n七、扎实推进宜居宜业和美乡村建设\n（二十四）加强村庄规划建设。坚持县域统筹，支持有条件有需求的村庄分区分类编制村庄规划，合理确定村庄布局和建设边界。将村庄规划纳入村级议事协商目录。规范优化乡村地区行政区划设置，严禁违背农民意愿撤并村庄、搞大社区。推进以乡镇为单元的全域土地综合整治。积极盘活存量集体建设用地，优先保障农民居住、乡村基础设施、公共服务空间和产业用地需求，出台乡村振兴用地政策指南。编制村容村貌提升导则，立足乡土特征、地域特点和民族特色提升村庄风貌，防止大拆大建、盲目建牌楼亭廊“堆盆景”。实施传统村落集中连片保护利用示范，建立完善传统村落调查认定、撤并前置审查、灾毁防范等制度。制定农村基本具备现代生活条件建设指引。\n（二十五）扎实推进农村人居环境整治提升。加大村庄公共空间整治力度，持续开展村庄清洁行动。巩固农村户厕问题摸排整改成果，引导农民开展户内改厕。加强农村公厕建设维护。以人口集中村镇和水源保护区周边村庄为重点，分类梯次推进农村生活污水治理。推动农村生活垃圾源头分类减量，及时清运处置。推进厕所粪污、易腐烂垃圾、有机废弃物就近就地资源化利用。持续开展爱国卫生运动。\n（二十六）持续加强乡村基础设施建设。加强农村公路养护和安全管理，推动与沿线配套设施、产业园区、旅游景区、乡村旅游重点村一体化建设。推进农村规模化供水工程建设和小型供水工程标准化改造，开展水质提升专项行动。推进农村电网巩固提升，发展农村可再生能源。支持农村危房改造和抗震改造，基本完成农房安全隐患排查整治，建立全过程监管制度。开展现代宜居农房建设示范。深入实施数字乡村发展行动，推动数字化应用场景研发推广。加快农业农村大数据应用，推进智慧农业发展。落实村庄公共基础设施管护责任。加强农村应急管理基础能力建设，深入开展乡村交通、消防、经营性自建房等重点领域风险隐患治理攻坚。\n（二十七）提升基本公共服务能力。推动基本公共服务资源下沉，着力加强薄弱环节。推进县域内义务教育优质均衡发展，提升农村学校办学水平。落实乡村教师生活补助政策。推进医疗卫生资源县域统筹，加强乡村两级医疗卫生、医疗保障服务能力建设。统筹解决乡村医生薪酬分配和待遇保障问题，推进乡村医生队伍专业化规范化。提高农村传染病防控和应急处置能力。做好农村新冠疫情防控工作，层层压实责任，加强农村老幼病残孕等重点人群医疗保障，最大程度维护好农村居民身体健康和正常生产生活秩序。优化低保审核确认流程，确保符合条件的困难群众“应保尽保”。深化农村社会工作服务。加快乡镇区域养老服务中心建设，推广日间照料、互助养老、探访关爱、老年食堂等养老服务。实施农村妇女素质提升计划，加强农村未成年人保护工作，健全农村残疾人社会保障制度和关爱服务体系，关心关爱精神障碍人员。\n八、健全党组织领导的乡村治理体系\n（二十八）强化农村基层党组织政治功能和组织功能。突出大抓基层的鲜明导向，强化县级党委抓乡促村责任，深入推进抓党建促乡村振兴。全面培训提高乡镇、村班子领导乡村振兴能力。派强用好驻村第一书记和工作队，强化派出单位联村帮扶。开展乡村振兴领域腐败和作风问题整治。持续开展市县巡察，推动基层纪检监察组织和村务监督委员会有效衔接，强化对村干部全方位管理和经常性监督。对农村党员分期分批开展集中培训。通过设岗定责等方式，发挥农村党员先锋模范作用。\n（二十九）提升乡村治理效能。坚持以党建引领乡村治理，强化县乡村三级治理体系功能，压实县级责任，推动乡镇扩权赋能，夯实村级基础。全面落实县级领导班子成员包乡走村、乡镇领导班子成员包村联户、村干部经常入户走访制度。健全党组织领导的村民自治机制，全面落实“四议两公开”制度。加强乡村法治教育和法律服务，深入开展“民主法治示范村（社区）”创建。坚持和发展新时代“枫桥经验”，完善社会矛盾纠纷多元预防调处化解机制。完善网格化管理、精细化服务、信息化支撑的基层治理平台。推进农村扫黑除恶常态化。开展打击整治农村赌博违法犯罪专项行动。依法严厉打击侵害农村妇女儿童权利的违法犯罪行为。完善推广积分制、清单制、数字化、接诉即办等务实管用的治理方式。深化乡村治理体系建设试点，组织开展全国乡村治理示范村镇创建。\n（三十）加强农村精神文明建设。深入开展社会主义核心价值观宣传教育，继续在乡村开展听党话、感党恩、跟党走宣传教育活动。深化农村群众性精神文明创建，拓展新时代文明实践中心、县级融媒体中心等建设，支持乡村自办群众性文化活动。注重家庭家教家风建设。深入实施农耕文化传承保护工程，加强重要农业文化遗产保护利用。办好中国农民丰收节。推动各地因地制宜制定移风易俗规范，强化村规民约约束作用，党员、干部带头示范，扎实开展高价彩礼、大操大办等重点领域突出问题专项治理。推进农村丧葬习俗改革。\n九、强化政策保障和体制机制创新\n（三十一）健全乡村振兴多元投入机制。坚持把农业农村作为一般公共预算优先保障领域，压实地方政府投入责任。稳步提高土地出让收益用于农业农村比例。将符合条件的乡村振兴项目纳入地方政府债券支持范围。支持以市场化方式设立乡村振兴基金。健全政府投资与金融、社会投入联动机制，鼓励将符合条件的项目打捆打包按规定由市场主体实施，撬动金融和社会资本按市场化原则更多投向农业农村。用好再贷款再贴现、差别化存款准备金、差异化金融监管和考核评估等政策，推动金融机构增加乡村振兴相关领域贷款投放，重点保障粮食安全信贷资金需求。引导信贷担保业务向农业农村领域倾斜，发挥全国农业信贷担保体系作用。加强农业信用信息共享。发挥多层次资本市场支农作用，优化“保险+期货”。加快农村信用社改革化险，推动村镇银行结构性重组。鼓励发展渔业保险。\n（三十二）加强乡村人才队伍建设。实施乡村振兴人才支持计划，组织引导教育、卫生、科技、文化、社会工作、精神文明建设等领域人才到基层一线服务，支持培养本土急需紧缺人才。实施高素质农民培育计划，开展农村创业带头人培育行动，提高培训实效。大力发展面向乡村振兴的职业教育，深化产教融合和校企合作。完善城市专业技术人才定期服务乡村激励机制，对长期服务乡村的在职务晋升、职称评定方面予以适当倾斜。引导城市专业技术人员入乡兼职兼薪和离岗创业。允许符合一定条件的返乡回乡下乡就业创业人员在原籍地或就业创业地落户。继续实施农村订单定向医学生免费培养项目、教师“优师计划”、“特岗计划”、“国培计划”，实施“大学生乡村医生”专项计划。实施乡村振兴巾帼行动、青年人才开发行动。\n（三十三）推进县域城乡融合发展。健全城乡融合发展体制机制和政策体系，畅通城乡要素流动。统筹县域城乡规划建设，推动县城城镇化补短板强弱项，加强中心镇市政、服务设施建设。深入推进县域农民工市民化，建立健全基本公共服务同常住人口挂钩、由常住地供给机制。做好农民工金融服务工作。梯度配置县乡村公共资源，发展城乡学校共同体、紧密型医疗卫生共同体、养老服务联合体，推动县域供电、供气、电信、邮政等普遍服务类设施城乡统筹建设和管护，有条件的地区推动市政管网、乡村微管网等往户延伸。扎实开展乡村振兴示范创建。\n办好农村的事，实现乡村振兴，关键在党。各级党委和政府要认真学习宣传贯彻党的二十大精神，学深悟透习近平总书记关于“三农”工作的重要论述，把“三农”工作摆在突出位置抓紧抓好，不断提高“三农”工作水平。加强工作作风建设，党员干部特别是领导干部要树牢群众观点，贯彻群众路线，多到基层、多接地气，大兴调查研究之风。发挥农民主体作用，调动农民参与乡村振兴的积极性、主动性、创造性。强化系统观念，统筹解决好“三农”工作中两难、多难问题，把握好工作时度效。深化纠治乡村振兴中的各类形式主义、官僚主义等问题，切实减轻基层迎评送检、填表报数、过度留痕等负担，推动基层把主要精力放在谋发展、抓治理和为农民群众办实事上。全面落实乡村振兴责任制，坚持五级书记抓，统筹开展乡村振兴战略实绩考核、巩固拓展脱贫攻坚成果同乡村振兴有效衔接考核评估，将抓党建促乡村振兴情况作为市县乡党委书记抓基层党建述职评议考核的重要内容。加强乡村振兴统计监测。制定加快建设农业强国规划，做好整体谋划和系统安排，同现有规划相衔接，分阶段扎实稳步推进。\n让我们紧密团结在以习近平同志为核心的党中央周围，坚定信心、踔厉奋发、埋头苦干，全面推进乡村振兴，加快建设农业强国，为全面建设社会主义现代化国家、全面推进中华民族伟大复兴作出新的贡献。\n"
+      },
+      "expectedError": "",
+      "packages": [
+        "jieba",
+        "wordcloud",
+        "matplotlib"
+      ],
+      "note": "所需文件已放入本次运行的虚拟目录。"
+    },
+    {
+      "id": "ch10-22cc77451a5e",
+      "chapter": 10,
+      "section": "s6",
+      "title": "6. 一维数据与分隔符",
+      "original": "cities = [\"北京\", \"广州\", \"广州\"]\nwith open(\"名单.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"$\".join(cities))\nwith open(\"名单.txt\", encoding=\"utf-8\") as f:\n    restored = f.read().split(\"$\")\nprint(restored)\nprint(len(restored), len(set(restored)))",
+      "code": "cities = [\"北京\", \"广州\", \"广州\"]\nwith open(\"名单.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"$\".join(cities))\nwith open(\"名单.txt\", encoding=\"utf-8\") as f:\n    restored = f.read().split(\"$\")\nprint(restored)\nprint(len(restored), len(set(restored)))",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch10-29958ebf6a06",
+      "chapter": 10,
+      "section": "s7",
+      "title": "7. 二维列表与 CSV 读写",
+      "original": "import csv\n\ntable = [[\"城市\", \"环比\", \"备注\"], [\"北京\", \"99.9\", \"甲,乙\"], [\"广州\", \"\", \"待补\"]]\nwith open(\"指标.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(table)\n\nwith open(\"指标.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.reader(f))\nprint(rows == table)\nfor city, rate, note in rows[1:]:\n    if rate:\n        print(city, float(rate), note)",
+      "code": "import csv\n\ntable = [[\"城市\", \"环比\", \"备注\"], [\"北京\", \"99.9\", \"甲,乙\"], [\"广州\", \"\", \"待补\"]]\nwith open(\"指标.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    csv.writer(f).writerows(table)\n\nwith open(\"指标.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    rows = list(csv.reader(f))\nprint(rows == table)\nfor city, rate, note in rows[1:]:\n    if rate:\n        print(city, float(rate), note)",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch11-194319bc05e7",
+      "chapter": 11,
+      "section": "s2",
+      "title": "2. Python 之禅与代码表达",
+      "original": "def count_passes(scores, pass_mark=60):\n    passed = 0\n    for score in scores:\n        if score >= pass_mark:\n            passed += 1\n    return passed\n\nprint(count_passes([59, 60, 81]))\nprint(count_passes([59, 60, 81], pass_mark=80))",
+      "code": "def count_passes(scores, pass_mark=60):\n    passed = 0\n    for score in scores:\n        if score >= pass_mark:\n            passed += 1\n    return passed\n\nprint(count_passes([59, 60, 81]))\nprint(count_passes([59, 60, 81], pass_mark=80))",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch11-ea9943fb8a92",
+      "chapter": 11,
+      "section": "s3",
+      "title": "3. 自顶向下分解问题",
+      "original": "def format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\nfor result in [(2, 3), (0, 1), (0, 0)]:\n    print(format_summary(*result))",
+      "code": "def format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\nfor result in [(2, 3), (0, 1), (0, 0)]:\n    print(format_summary(*result))",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch11-e11520232289",
+      "chapter": 11,
+      "section": "s4",
+      "title": "4. 自底向上测试与组装",
+      "original": "def summarize(scores):\n    passed = sum(1 for score in scores if score >= 60)\n    return passed, len(scores)\n\nassert summarize([80, 40, 90]) == (2, 3)\nassert summarize([59, 60]) == (1, 2)\nassert summarize([]) == (0, 0)\nprint(\"三组统计用例通过\")",
+      "code": "def summarize(scores):\n    passed = sum(1 for score in scores if score >= 60)\n    return passed, len(scores)\n\nassert summarize([80, 40, 90]) == (2, 3)\nassert summarize([59, 60]) == (1, 2)\nassert summarize([]) == (0, 0)\nprint(\"三组统计用例通过\")",
+      "input": "",
+      "files": {},
+      "expectedError": "",
+      "packages": [],
+      "note": ""
+    },
+    {
+      "id": "ch11-64600ca4119c",
+      "chapter": 11,
+      "section": "s4",
+      "title": "4. 自底向上测试与组装",
+      "original": "import csv\n\ndef read_scores(path):\n    with open(path, encoding=\"utf-8\", newline=\"\") as f:\n        return [int(row[\"成绩\"]) for row in csv.DictReader(f)]\n\ndef summarize(scores):\n    return sum(1 for score in scores if score >= 60), len(scores)\n\ndef format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\ndef report(path):\n    scores = read_scores(path)\n    return format_summary(*summarize(scores))\n\nprint(report(\"成绩.csv\"))\nprint(report(\"空表.csv\"))",
+      "code": "import csv\n\ndef read_scores(path):\n    with open(path, encoding=\"utf-8\", newline=\"\") as f:\n        return [int(row[\"成绩\"]) for row in csv.DictReader(f)]\n\ndef summarize(scores):\n    return sum(1 for score in scores if score >= 60), len(scores)\n\ndef format_summary(passed, total):\n    if total == 0:\n        return \"暂无成绩\"\n    return f\"{passed}/{total}，{passed / total:.1%}\"\n\ndef report(path):\n    scores = read_scores(path)\n    return format_summary(*summarize(scores))\n\nprint(report(\"成绩.csv\"))\nprint(report(\"空表.csv\"))",
+      "input": "",
+      "files": {
+        "成绩.csv": "姓名,成绩\n小林,59\n小周,60\n小陈,81\n",
+        "空表.csv": "姓名,成绩\n"
+      },
+      "expectedError": "",
+      "packages": [],
       "note": "所需文件已放入本次运行的虚拟目录。"
     },
     {

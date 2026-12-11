@@ -34,6 +34,11 @@ self.onmessage = async ({data}) => {
     await py.loadPackagesFromImports(data.code);
     py.FS.mkdirTree('/study');
     py.FS.chdir('/study');
+    if (packages.includes('wordcloud')) {
+      const font = await fetch('./vendor/wordcloud-zh.ttf');
+      if (!font.ok) throw new Error('词云中文字体加载失败，请重试。');
+      py.FS.writeFile('wordcloud-zh.ttf', new Uint8Array(await font.arrayBuffer()));
+    }
     for(const [name, content] of Object.entries(data.files || {})) py.FS.writeFile('/study/'+name,content);
     await py.runPythonAsync('import sys\nif "/study" not in sys.path: sys.path.insert(0, "/study")');
     const namespace = py.runPython('dict(__name__="__main__")');

@@ -7,10 +7,11 @@ import { toString } from 'mdast-util-to-string';
 import { resolve } from 'node:path';
 const source = resolve(process.argv[2] || './content');
 const parser = unified().use(remarkParse);
-const colors = ['#7558df','#3d86d6','#d88726','#1a9b91','#dd6b50','#a45bc8','#5377ca','#24816c','#975329'];
-const descriptions = ['从一个想法，到第一行代码','让变量、输入和输出一起工作','理解数字，发现运算的规律','把每个字符用得恰到好处','让程序学会选择与重复','把解决办法变成可复用的函数','从小问题出发，构建完整程序','组织集合、列表、元组与字典，计算基本统计值','用列表推导式整理数据，通过中文分词统计人物称呼'];
+const colors = ['#7558df','#3d86d6','#d88726','#1a9b91','#dd6b50','#a45bc8','#5377ca','#24816c','#975329','#31638a','#7750a0'];
+const descriptions = ['从一个想法，到第一行代码','让变量、输入和输出一起工作','理解数字，发现运算的规律','把每个字符用得恰到好处','让程序学会选择与重复','把解决办法变成可复用的函数','从小问题出发，构建完整程序','组织集合、列表、元组与字典，计算基本统计值','用列表推导式整理数据，通过中文分词统计人物称呼','读写文件，生成中文词云，整理一维数据与 CSV 表格','自顶向下分解问题，自底向上测试与组装'];
 const defaultInputs = {1:{3:'小林'},2:{11:'42',12:'3\n12.5',19:'82F',20:'25C',22:'RMB67.8',23:'2'},4:{18:'3'},5:{5:'12',6:'2',7:'1.75\n65',12:'-1\nabc\n3'},8:{23:'2\nabc\n4\n6\n'}};
 const chapterNineSample = '孔明、玄德、关公、将军。\n诸葛亮、孔明、刘备、云长、将军。\n';
+const policyText = await readFile(new URL('./fixtures/中央一号文件2023.txt', import.meta.url), 'utf8');
 const suffixes = {2:{9:'print(fahrenheit)'},4:{0:'print(name, message, number_text)',20:'print("UTC", utc_time)\nprint("本地", local_time)\nprint(readable)'},5:{1:'print("已完成短路判断")'},6:{1:'print(factorial(5))',3:'print(message)',10:'print(collect(1))\nprint(collect(2))',13:'print(absolute_value(-5))',14:'print(first())\nprint(second())',19:'improve()',20:'print(score)'},7:{0:'print(factorial(5))',1:'print(bad_factorial(3))',2:'print(wrong_factorial(3))',3:'print(reverse_text("Python"))',5:'print(fibonacci(8))',6:'print(fibonacci_loop(8))',7:'hanoi(3, "A", "C", "B")'}};
 const expectedErrors = {6:{19:'UnboundLocalError'},7:{1:'RecursionError',2:'TypeError'}};
 const hash = code => createHash('sha256').update(code.trim()).digest('hex').slice(0,12);
@@ -18,7 +19,7 @@ const hash = code => createHash('sha256').update(code.trim()).digest('hex').slic
 const codeOrder=JSON.parse(await readFile(new URL('./example-anchors.json',import.meta.url),'utf8'));
 const chapters=[];
 const examples=[];
-for (const filename of (await readdir(source)).filter(f=>/^第\d+章.*\.md$/.test(f)).sort()) {
+for (const filename of (await readdir(source)).filter(f=>/^第\d+章.*\.md$/.test(f)).sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}))) {
  const text = await readFile(resolve(source,filename),'utf8');
  const number = Number(filename.match(/^第(\d+)/)[1]);
  const tree=parser.parse(text);
@@ -56,6 +57,15 @@ for (const filename of (await readdir(source)).filter(f=>/^第\d+章.*\.md$/.tes
    if(number===9 && (index===8 || index===9)) files={'sample.txt':chapterNineSample};
    const packages=number===7&&index===20?['pandas']:[];
    if(number===9 && original.includes('import jieba')) packages.push('jieba');
+   if(number===10) {
+     if(index===0) files={'问候.txt':'中国!'};
+     if(index===2 || index===3) files={'观察.txt':'春雨\n\n秋风\n'};
+     if(index===5) {
+       files={'中央一号文件2023.txt':policyText};
+       packages.push('jieba','wordcloud','matplotlib');
+     }
+   }
+   if(number===11 && index===3) files={'成绩.csv':'姓名,成绩\n小林,59\n小周,60\n小陈,81\n','空表.csv':'姓名,成绩\n'};
    const suffix=suffixes[number]?.[index] || '';
    const code=[setup?`# 补齐本节前文的运行上下文\n${setup}`:'',original,suffix?`# 调用示例，观察运行结果\n${suffix}`:''].filter(Boolean).join('\n\n');
    const section=sections.find(s=>s.markdown.includes(original));
@@ -124,6 +134,6 @@ fig.tight_layout()
 plt.show()`;
 examples.push({id:'ch7-ai-demo',chapter:7,section:'s7',title:'AI 接口协作 · 模拟响应',original:'',code:aiCode,input:'什么是递归？',files:{},packages:[],expectedError:'',note:'此实验使用本地规则生成模拟响应，用来观察参数传递与模块协作。'});
 examples.push({id:'ch7-stock-demo',chapter:7,section:'s8',title:'股票数据处理 · 示例数据',original:'',code:stockCode,input:'',files:{},packages:['pandas','matplotlib'],expectedError:'',note:'固定教学数据，通过 Python 实际计算收益率并绘图。'});
-if(chapters.length!==9||new Set(examples.map(e=>e.id)).size!==examples.length)throw new Error('章节数量或示例 ID 异常');
+if(chapters.length!==11||new Set(examples.map(e=>e.id)).size!==examples.length)throw new Error('章节数量或示例 ID 异常');
 await writeFile('src/data/course.json',JSON.stringify({version:1,chapters,examples},null,2)+'\n');
 console.log(`已导入 ${chapters.length} 章、${chapters.reduce((n,c)=>n+c.questions.length,0)} 题、${examples.length} 个可运行示例。`);

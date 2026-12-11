@@ -2,7 +2,13 @@
 
 公开网址：https://semsuezhang.github.io/python-study-station/
 
-React + TypeScript + Vite 静态学习网站。内容来自仓库内的 `content/`，包含9章、94个阅读小节、180道章节题与500道前七章综合题、189段正文Python代码和2个补充实验。
+React + TypeScript + Vite 静态学习网站。内容来自仓库内的 `content/`，包含11章、107个阅读小节、220道章节题与500道前七章综合题、201段正文Python代码和2个补充实验。
+
+## 第10、11章
+
+第10章「文件和数据格式化」有 7 个正文小节和 8 个可运行示例，包含中央一号文件词云及 CSV 读写。词云使用中国政府网公布的 2023 年中央一号文件正文，随示例提供原文链接。中文字体取自 Google Fonts 的 Noto Sans SC，随站提供常用简体字及正文所需字形，许可证见 `public/vendor/wordcloud-font-OFL.txt`。
+
+第11章「Python程序设计方法」有 4 个正文小节和 4 个可运行示例，通过成绩报告练习问题分解、单元测试和组装。两章各有 20 道章节题。阅读入口为 `#/chapter/10/intro` 和 `#/chapter/11/intro`，练习入口为 `#/practice/chapter/10` 和 `#/practice/chapter/11`。
 
 ## 第9章
 
@@ -90,7 +96,7 @@ AI 示例使用 `mock_openai.py` 的固定响应，不调用真实 AI 服务。�
 
 使用 `localStorage` 的 `python-study-progress-v1` 键，保存完成小节、最近章节与滚动位置、每题最近答案、累计作答和答对次数。
 
-阅读完成度按手动标记的小节计算。答题正确率为所有提交中答对次数/总作答次数。错题本包含最近一次答错的题，重练答对后移出。随机练习从全部680题中无放回抽取20题，新增题库也提供只抽新增题的20题练习。本轮练习题序和未提交选择保存在当前页面内，重新进入随机练习会开始新一轮。考试模式单独保存当前试卷与选择。
+阅读完成度按手动标记的小节计算。答题正确率为所有提交中答对次数/总作答次数。错题本包含最近一次答错的题，重练答对后移出。随机练习从全部720题中无放回抽取20题，新增题库也提供只抽新增题的20题练习。本轮练习题序和未提交选择保存在当前页面内，重新进入随机练习会开始新一轮。考试模式单独保存当前试卷与选择。
 
 记录仅属于当前浏览器和站点域名，不跨设备同步。清除浏览器网站数据会清除记录。存储失败时页面显示提示并继续提供学习功能。
 
@@ -113,7 +119,7 @@ node tests/interaction-check.mjs
 
 ## 发布
 
-推送到 `main` 后，GitHub Actions 自动安装依赖、导入内容、校验9章180道章节题及500道综合题、构建并发布到 GitHub Pages。首次需要在仓库 Settings → Pages 中选择 GitHub Actions。
+推送到 `main` 后，GitHub Actions 自动安装依赖、导入内容、校验11章220道章节题及500道综合题、构建并发布到 GitHub Pages。首次需要在仓库 Settings → Pages 中选择 GitHub Actions。
 
 部署地址：https://semsuezhang.github.io/python-study-station/
 
