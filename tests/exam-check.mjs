@@ -22,7 +22,10 @@ async function check(name, fn) {
 }
 async function stored() { return page.evaluate(key => JSON.parse(localStorage.getItem(key)), EXAM_STORAGE_KEY); }
 async function choose(label) { await page.locator(`.question-card input[value="${label}"]`).check(); }
-async function jump(index) { await page.locator('.exam-dots button').filter({hasText: new RegExp(`^${index+1}$`)}).click(); }
+async function jump(index) {
+  const picker = page.locator('.question-picker');
+  if (await picker.getAttribute('open') === null) await picker.locator('summary').click();
+  await page.locator('.exam-dots button').filter({hasText: new RegExp(`^${index+1}$`)}).click(); }
 
 await check('抽题只来自新增500题，每卷恰为50个不同题号', async () => {
   const seen = new Set();
@@ -61,6 +64,7 @@ await check('章节题与新增题库练习、搜索与总题数统计', async (
   assert.equal(await page.locator('.question-dots button').count(), 20);
   await page.goto(base+'#/practice/bank/all');
   assert.equal(await page.locator('.question-dots button').count(), 50);
+  await page.locator('.question-picker summary').click();
   await page.getByRole('button',{name:'下一组题号'}).click();
   await expect(page.locator('.question-caption')).toContainText('新增第 51 题');
   await page.getByRole('textbox',{name:'搜索全部笔记与习题'}).fill('奖学金名单');

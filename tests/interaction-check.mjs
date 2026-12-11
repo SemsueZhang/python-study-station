@@ -10,7 +10,7 @@ await check('章节深链接、完成标记和阅读位置刷新恢复',async()=
  await page.evaluate(()=>window.scrollTo(0,400));await page.waitForTimeout(600);await page.reload();
  await expect(page.getByRole('button',{name:'已完成本小节 · 撤销'})).toBeVisible();
  await page.waitForTimeout(500);assert(Math.abs(await page.evaluate(()=>scrollY)-400)<25);
- await page.goto(base+'#/');await page.getByRole('link',{name:'继续上次学习'}).click();assert(page.url().endsWith('#/chapter/1/s1'));
+ await page.goto(base+'#/');await page.getByRole('link',{name:'继续上次学习'}).click();assert(page.url().endsWith('#/chapter/1/s1'));await expect(page.locator('.reader')).toBeVisible();
 });
 await check('全文搜索与目标小节跳转',async()=>{
  await page.getByRole('textbox',{name:'搜索全部笔记与习题'}).fill('高内聚');
@@ -55,7 +55,10 @@ await check('解释器下载失败仍可阅读、解除故障后重试',async()=
 await check('移动端目录、页面宽度、键盘和减少动态效果',async()=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
  for(const hash of ['#/','#/chapter/7/s8','#/practice/chapter/4','#/lab']){await page.goto(base+hash);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),hash+' 横向溢出')}
- await page.getByRole('button',{name:'展开目录'}).click();await expect(page.locator('.sidebar')).toBeVisible();await page.locator('.sidebar').getByRole('link',{name:'学习概览'}).click();await expect(page.locator('.sidebar')).not.toBeVisible();
+ await page.goto(base+'#/chapter/7/s8');
+ await page.getByRole('button',{name:'目录',exact:true}).click();await expect(page.locator('.sidebar')).toBeVisible();
+ await page.locator('.sidebar a[href="#/chapter/10/intro"]').click();await expect(page.locator('.sidebar')).not.toBeVisible();
+ await expect(page.locator('.reader h1')).toHaveText('文件和数据格式化');
  await page.keyboard.press('Tab');assert(await page.evaluate(()=>document.activeElement.tagName!=='BODY'));
  await page.goto(base+'#/lab');await page.getByRole('tab',{name:'字符串切片'}).focus();await page.keyboard.press('ArrowRight');await expect(page.getByRole('tab',{name:'循环与变量'})).toBeFocused();
  assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
